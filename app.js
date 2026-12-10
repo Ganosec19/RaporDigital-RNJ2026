@@ -1795,7 +1795,7 @@ function unduhDraft() {
     ['1. Tab "Data Siswa" — isi atau perbaiki data siswa. Kolom Nama wajib terisi, NIPD/NISN sebaiknya juga. No Rapor dipakai pada sampul.'],
     ['2. Tab "Nilai 6 Semester" — satu baris per siswa, kolom 1-6 = semester 1 sampai 6. Tahun pelajaran naik otomatis tiap dua semester, kelas ikut naik. Cukup isi angka 0-100 pada semester yang ada; semester kosong tidak dibuat.'],
     ['3. Tab "Daftar Nilai" — format per tahun: NISN, NIPD, nama, kelas, dan tahun pelajaran sudah terisi. Isi angka di kolom Ganjil dan Genap.'],
-    ['4. Tab "Capaian" — tulis capaian kompetensi tiap mata pelajaran (satu baris = satu siswa, satu mapel, satu semester).'],
+    ['4. Tab "Capaian" — satu baris per semester: kolom 1 semester, kolom 2 tahun pelajaran, lalu satu kolom per mata pelajaran. Satu kalimat itu dipakai semua siswa pada semester dan tahun itu.'],
     ['5. Tab "KKM" — ubah KKM mata pelajaran bila perlu.'],
     ['6. Simpan berkas, lalu di aplikasi klik "Unggah kembali Excel". Semua data langsung masuk otomatis.'],
     [],
@@ -1927,50 +1927,34 @@ function unduhDraft() {
     'A7:' + XLSX.utils.encode_col(n6Rows[6].length - 1) + n6Rows.length, merges);
   tautkanSiswa(wsNilai6, DB.students.map((st, i) => ({ r: 8 + i, i })));
 
-  // ---- Capaian: satu baris per siswa, satu kolom per mapel & semester ----
+  // ---- Capaian: satu baris per semester, satu kalimat dipakai semua siswa ----
+  const capPlan = [];
+  const kelasDasar = (DB.students[0] && kelasSiswa(DB.students[0])) || ((PAKET[paket] || {}).kelasList || ['X'])[0];
+  for (let k = 1; k <= jmlSem; k++) {
+    const langkah = Math.floor((k - 1) / 2);
+    const th = tahunTambah(thDraf, langkah);
+    const sem = (k % 2 === 1) ? 'Ganjil' : 'Genap';
+    let kelas = '';
+    DB.students.forEach(st => {
+      if (kelas) return;
+      const r = recDari(st, th, sem);
+      if (r && r.kelas) kelas = String(r.kelas).trim();
+    });
+    capPlan.push({ tahun: th, semester: sem, kelas: kelas || kelasKe(paket, kelasDasar, langkah) });
+  }
   const cRows = [];
   cRows[0] = ['CAPAIAN KOMPETENSI — ' + (PAKET_LABEL[paket] || paket)];
-  cRows[1] = ['Tahun awal draf', thDraf, '', '', '', 'Jumlah semester', jmlSem];
-  cRows[2] = ['Tulis capaian tiap mata pelajaran. Satu baris = satu siswa, satu kolom = satu mapel pada satu semester. NISN, NIPD, dan Nama terisi otomatis dari tab Data Siswa.'];
-  cRows[3] = barisKosong6();
-  cRows[4] = barisKosong6();
-  cRows[5] = barisKosong6();
-  cRows[6] = ['No', 'NISN', 'NIPD', 'Nama', 'Kelas', 'Tahun Awal'];
-  const cMerges = [];
-  mapel.forEach((m, bi) => {
-    const mulai = 6 + bi * jmlSem;
-    cRows[3][mulai] = m.nama;
-    for (let s = 0; s < jmlSem; s++) {
-      cRows[4][mulai + s] = tahunTambah(thDraf, Math.floor(s / 2));
-      cRows[5][mulai + s] = s + 1;
-      cRows[6][mulai + s] = m.nama + ' — ' + (s + 1);
-    }
-    if (jmlSem > 1) cMerges.push({ s: { r: 3, c: mulai }, e: { r: 3, c: mulai + jmlSem - 1 } });
-  });
-  let noC = 1;
-  DB.students.forEach(st => {
-    const plan = rencanaSemester(st, '', jmlSem);
-    const row = [noC++, st.nisn || '', st.nipd || '', st.nama || '', kelasSiswa(st),
-      plan[0] ? plan[0].tahun : thDraf];
-    /* Urutan kolom harus sama dengan judul: mapel dulu, lalu semester. */
-    mapel.forEach(m => {
-      plan.forEach(p => {
-        const r = recDari(st, p.tahun, p.semester);
-        row.push(capaianPakai(paket, r || { kelas: p.kelas, semester: p.semester }, m.key));
-      });
-    });
+  cRows[1] = ['Isi satu kalimat capaian per mata pelajaran. Kalimat yang sama dipakai semua siswa pada semester dan tahun pelajaran di baris itu. Kolom 1 = semester, kolom 2 = tahun pelajaran. Jangan ubah baris judul.'];
+  cRows[2] = ['Semester', 'Tahun Pelajaran'].concat(mapel.map(m => m.nama));
+  capPlan.forEach(p => {
+    const row = [p.semester, p.tahun];
+    mapel.forEach(m => row.push(capaianUmum(paket, m.key, p.kelas, p.semester) || ''));
     cRows.push(row);
   });
-  for (let i = 0; i < 5; i++) {
-    const kosong = [noC++, '', '', '', '', thDraf];
-    for (let j = 0; j < mapel.length * jmlSem; j++) kosong.push('');
-    cRows.push(kosong);
-  }
-  const cCols = [{ wch: 5 }, { wch: 15 }, { wch: 13 }, { wch: 46 }, { wch: 8 }, { wch: 13 }];
-  for (let j = 0; j < mapel.length * jmlSem; j++) cCols.push({ wch: 40 });
-  const wsCapaian = tambahSheet(wb, SHEET.capaian, cRows, cCols,
-    'A7:' + XLSX.utils.encode_col(cRows[6].length - 1) + cRows.length, cMerges);
-  tautkanSiswa(wsCapaian, DB.students.map((st, i) => ({ r: 8 + i, i })));
+  const cCols = [{ wch: 12 }, { wch: 15 }];
+  mapel.forEach(() => cCols.push({ wch: 48 }));
+  tambahSheet(wb, SHEET.capaian, cRows, cCols,
+    'A3:' + XLSX.utils.encode_col(cRows[2].length - 1) + cRows.length);
 
   // ---- KKM ----
   const kRows = [['KKM PER MATA PELAJARAN'], ['Mata Pelajaran', 'KKM']];
@@ -2379,8 +2363,83 @@ function imporNilai6Sheet(rows, hasil) {
   }
 }
 
+/* Kelas untuk satu tahun & semester, diambil dari data yang sudah ada.
+   Dipakai tab Capaian yang tidak memuat nama siswa. */
+function kelasUntukTahunSemester(tahun, semester) {
+  let kelas = '';
+  DB.students.forEach(st => {
+    if (kelas) return;
+    const r = recDari(st, tahun, semester);
+    if (r && r.kelas) kelas = String(r.kelas).trim();
+  });
+  if (kelas) return kelas;
+  const st = DB.students[0];
+  if (!st) return '';
+  const keys = recList(st).sort();
+  if (keys.length) {
+    const dasar = keys[0].split('|')[0];
+    const plan = rencanaSemester(st, dasar, 12);
+    const p = plan.find(x => x.tahun === tahun && x.semester === semester);
+    if (p) return p.kelas;
+  }
+  return kelasSiswa(st) || '';
+}
+
 function imporCapaianSheet(rows, hasil) {
-  const mapel = daftarMapel(paketAktifApp());
+  const paket = paketAktifApp();
+  const mapel = daftarMapel(paket);
+
+  /* Format bersih: kolom 1 Semester, kolom 2 Tahun Pelajaran, lalu satu kolom per mapel.
+     Satu baris = satu semester, tanpa nama siswa. */
+  const hBersih = rows.findIndex(r => r && norm(r[0]) === 'semester' && r.some(c => norm(c) === 'tahunpelajaran'));
+  if (hBersih >= 0) {
+    const kepala = rows[hBersih];
+    const head = kepala.map(norm);
+    const cTahun = head.indexOf('tahunpelajaran');
+    const kolomMapel = [];
+    for (let i = 1; i < head.length; i++) {
+      if (i === cTahun) continue;
+      const key = matchMapel(kepala[i], mapel);
+      if (key) kolomMapel.push({ i, key });
+    }
+    if (!DB.capaianUmum) DB.capaianUmum = {};
+    for (let r = hBersih + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || barisKosong(row)) continue;
+      const selSem = String(row[0] || '');
+      const sem = /genap/i.test(selSem) ? 'Genap' : (/ganjil/i.test(selSem) ? 'Ganjil' : '');
+      const mth = String(cTahun >= 0 ? (row[cTahun] == null ? '' : row[cTahun]) : '').match(/(\d{4})\s*\/\s*(\d{4})/);
+      if (!sem || !mth) continue;
+      const tahun = mth[1] + '/' + mth[2];
+      const kelas = kelasUntukTahunSemester(tahun, sem);
+      if (!kelas) continue;
+      const kunci = kunciCapaianUmum(kelas, sem);
+      const grup = DB.capaianUmum[kunci] || {};
+      let ada = false;
+      kolomMapel.forEach(k => {
+        const teks = denganAwalanPesertaDidik(row[k.i]);
+        if (!teks) return;
+        const lama = grup[k.key] || '';
+        grup[k.key] = teks;
+        ada = true;
+        hasil.capaian++;
+        /* isian siswa yang masih sama dengan teks lama atau baru dibuang
+           supaya siswa ikut memakai kalimat bersama ini */
+        DB.students.forEach(st => {
+          Object.keys(st.records || {}).forEach(rk => {
+            const rec = st.records[rk];
+            if (!rec || !rec.capaian || rec.capaian[k.key] == null) return;
+            if (kunciCapaianUmum(rec.kelas, rec.semester) !== kunci) return;
+            const isi = String(rec.capaian[k.key]).trim();
+            if (isi === teks || (lama && isi === denganAwalanPesertaDidik(lama))) delete rec.capaian[k.key];
+          });
+        });
+      });
+      if (ada) DB.capaianUmum[kunci] = grup;
+    }
+    return;
+  }
+
   const hIdxBaru = rows.findIndex(r => norm(r[0]) === 'no' && r.some(c => norm(c) === 'nama'));
   const hIdxLama = rows.findIndex(r => r.some(c => norm(c) === 'capaian') && r.some(c => norm(c) === 'matapelajaran'));
 
