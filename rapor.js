@@ -227,9 +227,8 @@ function halamanLembarIsi(siswa, rec, school, paket) {
   const baris = (no, mapel) => {
     const nilai = rec.nilai && rec.nilai[mapel.key] != null ? rec.nilai[mapel.key] : '';
     const kkm = (rec.kkm && rec.kkm[mapel.key] != null && rec.kkm[mapel.key] !== '') ? rec.kkm[mapel.key] : kkmDef;
-    /* Paket C-IPS: bila sel kosong, pakai capaian bawaan dari file sekolah. */
-    const cap = (rec.capaian && rec.capaian[mapel.key]) ||
-      capaianBawaan(paket, mapel.key, rec.kelas, rec.semester);
+    /* Isian siswa, lalu capaian bersama, lalu capaian bawaan sekolah. */
+    const cap = capaianPakai(paket, rec, mapel.key);
     return '<tr>' +
       '<td class="no">' + (no == null ? '' : no) + '</td>' +
       '<td class="mapel">' + esc(mapel.nama) + '</td>' +

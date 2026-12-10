@@ -250,13 +250,28 @@ Nama Ibu : ..."></textarea>
 
       <div class="card">
         <h3>Langkah 3 — Ketik nilai per mata pelajaran</h3>
-        <p class="hint" id="capaianBawaanInfo" style="margin:0 0 8px;display:none">Kolom <b>Capaian</b> sudah terisi otomatis dari daftar capaian resmi Paket C — IPS untuk kelas dan semester yang dipilih. Teks boleh diubah manual; perubahan hanya berlaku untuk siswa dan semester ini.</p>
+        <p class="hint" id="capaianBawaanInfo" style="margin:0 0 8px;display:none">Kolom <b>Capaian</b> terisi dari capaian bersama (Langkah 4) bila sudah diisi, atau dari capaian resmi Paket C — IPS. Mengubah teks di sini hanya berlaku untuk siswa dan semester ini.</p>
         <div id="nilaiEditor"></div>
       </div>
 
       <div class="card" id="capaianCard">
         <h3>Langkah 4 — Isi capaian tiap mapel</h3>
-        <p class="hint" style="margin:0 0 8px">Ketik langsung di kolom Capaian pada tabel langkah 3. Untuk Paket C — IPS, kolom itu sudah terisi capaian resmi sesuai kelas dan semester, dan tetap bisa diedit. Untuk mengisi banyak mapel sekaligus, tempel dua kolom dari Excel: nama mapel, lalu teks capaian.</p>
+        <h4 style="margin:0 0 6px;font-size:13.5px">Capaian untuk semua siswa (cukup sekali)</h4>
+        <p class="hint" style="margin:0 0 8px">Pilih kelas dan semester, lalu tulis satu kalimat per mata pelajaran. Semua siswa di kelas itu memakai kalimat yang sama, jadi tidak perlu mengetik ulang untuk tiap siswa. Awalan <b>“Peserta Didik”</b> ditambahkan otomatis. Bila kolom dibiarkan kosong, rapor memakai capaian resmi Paket C — IPS.</p>
+        <div class="row" style="margin:0 0 8px;gap:10px;flex-wrap:wrap">
+          <label style="font-size:12.5px">Kelas <select id="capUmumKelas"></select></label>
+          <label style="font-size:12.5px">Semester <select id="capUmumSem"><option>Ganjil</option><option>Genap</option></select></label>
+        </div>
+        <div class="hint" id="capaianUmumInfo" style="margin:0 0 6px"></div>
+        <div id="capaianUmumWrap"></div>
+        <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="btnSimpanCapaianUmum" type="button">Simpan capaian semester ini</button>
+          <button class="btn btn-sm" id="btnHapusCapaianUmum" type="button">Kosongkan capaian semester ini</button>
+        </div>
+        <div class="status" id="statusCapaianUmum"></div>
+
+        <h4 style="margin:16px 0 6px;font-size:13.5px">Isi capaian untuk satu siswa (opsional)</h4>
+        <p class="hint" style="margin:0 0 8px">Ketik langsung di kolom Capaian pada tabel langkah 3 untuk siswa yang sedang dipilih. Bagian ini untuk mengisi banyak mapel sekaligus: tempel dua kolom dari Excel (nama mapel, lalu teks capaian). Isian di sini hanya berlaku untuk siswa itu.</p>
         <textarea id="pasteCapaian" class="short" placeholder="Pendidikan Agama dan Budi Pekerti	Mampu beribadah dengan lebih mandiri...
 Bahasa Indonesia	Peserta didik mampu menulis paragraf dengan struktur jelas..."></textarea>
         <div class="row" style="margin-top:8px">
@@ -469,8 +484,8 @@ if (typeof XLSX === 'undefined') {
   document.write('<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"><\/script>');
 }
 </script>
-<script src="data.js?v=70"></script>
-<script src="rapor.js?v=64"></script>
-<script src="app.js?v=70"></script>
+<script src="data.js?v=71"></script>
+<script src="rapor.js?v=71"></script>
+<script src="app.js?v=71"></script>
 </body>
 </html>

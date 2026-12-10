@@ -34,6 +34,7 @@ function loadDB() {
         if (/Jl\. Raya Binong/i.test(String(d.school.alamatHeader || ''))) {
           d.school.alamatHeader = DEFAULT_SCHOOL.alamatHeader;
         }
+        if (!d.capaianUmum || typeof d.capaianUmum !== 'object') d.capaianUmum = {};
         if (PAKET_APP) d.students.forEach(s => { s.paket = PAKET_APP; });
         /* data lama: kolom “diterima” belum ada, isi dari kelas yang sudah tersimpan */
         /* data lama: kunci semester bertahun terpotong ("2023/202|Genap") dirapikan */
@@ -725,7 +726,7 @@ function renderNilaiEditor() {
       '<td>' + esc(m.nama) + '</td>' +
       '<td class="col-kkm"><input class="num" type="number" min="0" max="100" data-kkm="' + m.key + '" value="' + esc(kkm) + '" placeholder="' + (PAKET[paketOf(s)].kkm) + '"></td>' +
       '<td class="col-nilai"><input class="num" type="number" min="0" max="100" data-nilai="' + m.key + '" value="' + esc(nv) + '"></td>' +
-      '<td><textarea data-cap="' + m.key + '" placeholder="Capaian kompetensi...">' + esc(rec.capaian[m.key] || capaianBawaan(paketOf(s), m.key, rec.kelas, rec.semester)) + '</textarea></td>' +
+      '<td><textarea data-cap="' + m.key + '" placeholder="Capaian kompetensi...">' + esc(rec.capaian[m.key] || capaianUmum(paketOf(s), m.key, rec.kelas, rec.semester) || capaianBawaan(paketOf(s), m.key, rec.kelas, rec.semester)) + '</textarea></td>' +
     '</tr>';
   }).join('');
 
@@ -1438,6 +1439,98 @@ function terapkanPasteNilai() {
   toast('Nilai tersimpan.', 'ok');
 }
 
+/* ---------------- capaian bersama semua siswa ---------------- */
+function renderCapaianUmum() {
+  const wadah = $('#capaianUmumWrap');
+  if (!wadah) return;
+  const paket = paketAktifApp();
+  const c = PAKET[paket];
+  const selKelas = $('#capUmumKelas');
+  const selSem = $('#capUmumSem');
+  if (selKelas && !selKelas.dataset.siap) {
+    selKelas.innerHTML = c.kelasList.map(k => '<option>' + esc(k) + '</option>').join('');
+    const rec = activeRec();
+    if (rec && rec.kelas != null && c.kelasList.map(String).indexOf(String(rec.kelas)) >= 0) {
+      selKelas.value = String(rec.kelas);
+    }
+    if (selSem && rec && rec.semester) selSem.value = rec.semester;
+    selKelas.dataset.siap = '1';
+  }
+  const kelas = selKelas ? selKelas.value : '';
+  const sem = selSem ? selSem.value : 'Ganjil';
+  const g = (DB.capaianUmum || {})[kunciCapaianUmum(kelas, sem)] || {};
+  const list = daftarMapel(paket);
+  wadah.innerHTML = '<table class="nilai-table"><thead><tr>' +
+    '<th>Mata Pelajaran</th><th>Capaian untuk semua siswa</th></tr></thead><tbody>' +
+    list.map(m => '<tr><td>' + esc(m.nama) + '</td><td>' +
+      '<textarea data-capum="' + m.key + '" placeholder="' + esc(capaianBawaan(paket, m.key, kelas, sem) || 'Contoh: mampu menganalisis...') + '">' +
+      esc(g[m.key] ? denganAwalanPesertaDidik(g[m.key]) : '') + '</textarea></td></tr>').join('') +
+    '</tbody></table>';
+  const info = $('#capaianUmumInfo');
+  if (info) info.textContent = 'Kelas ' + kelas + ' — semester ' + sem + ': ' + list.length + ' mata pelajaran.';
+}
+
+function simpanCapaianUmum() {
+  const status = $('#statusCapaianUmum');
+  const kelas = $('#capUmumKelas') ? $('#capUmumKelas').value : '';
+  const sem = $('#capUmumSem') ? $('#capUmumSem').value : 'Ganjil';
+  if (!kelas) {
+    if (status) { status.className = 'status err'; status.textContent = 'Pilih kelas dulu.'; }
+    return;
+  }
+  const paket = paketAktifApp();
+  if (!DB.capaianUmum) DB.capaianUmum = {};
+  const kunci = kunciCapaianUmum(kelas, sem);
+  const lama = DB.capaianUmum[kunci] || {};
+  const isi = {};
+  $$('#capaianUmumWrap [data-capum]').forEach(el => {
+    const t = denganAwalanPesertaDidik(el.value);
+    if (t) isi[el.dataset.capum] = t;
+  });
+  /* isian lama yang sama dengan capaian bersama dibuang, supaya siswa
+     ikut memakai kalimat baru (isian siswa yang berbeda tetap aman) */
+  let ikutUbah = 0;
+  DB.students.forEach(st => {
+    Object.keys(st.records || {}).forEach(k => {
+      const rec = ensureRecord(st, k);
+      if (kunciCapaianUmum(rec.kelas, rec.semester) !== kunci) return;
+      ensureRecord(st);
+      Object.keys(rec.capaian || {}).forEach(mk => {
+        const teksLama = lama[mk] || '';
+        const teksSiswa = String(rec.capaian[mk] == null ? '' : rec.capaian[mk]).trim();
+        if (teksLama && teksSiswa === denganAwalanPesertaDidik(teksLama)) {
+          delete rec.capaian[mk];
+          ikutUbah++;
+        }
+      });
+    });
+  });
+  if (Object.keys(isi).length) DB.capaianUmum[kunci] = isi;
+  else delete DB.capaianUmum[kunci];
+  save();
+  renderNilaiEditor(); renderPreview();
+  const jumlah = Object.keys(isi).length;
+  if (status) {
+    status.className = 'status ' + (jumlah ? 'ok' : 'warn');
+    status.textContent = jumlah
+      ? jumlah + ' capaian disimpan untuk kelas ' + kelas + ' semester ' + sem + '. Semua siswa memakai kalimat ini.'
+      : 'Capaian kelas ' + kelas + ' semester ' + sem + ' dikosongkan.';
+  }
+  toast('Capaian bersama disimpan.', 'ok');
+}
+
+function kosongkanCapaianUmum() {
+  const kelas = $('#capUmumKelas') ? $('#capUmumKelas').value : '';
+  const sem = $('#capUmumSem') ? $('#capUmumSem').value : 'Ganjil';
+  if (!kelas) return;
+  if (!confirm('Kosongkan capaian bersama kelas ' + kelas + ' semester ' + sem + '?')) return;
+  if (DB.capaianUmum) delete DB.capaianUmum[kunciCapaianUmum(kelas, sem)];
+  save();
+  renderCapaianUmum(); renderNilaiEditor(); renderPreview();
+  const status = $('#statusCapaianUmum');
+  if (status) { status.className = 'status warn'; status.textContent = 'Capaian bersama kelas ' + kelas + ' semester ' + sem + ' dikosongkan.'; }
+}
+
 function applyCapaian() {
   const s = activeSiswa();
   const status = $('#statusCapaian');
@@ -1863,8 +1956,7 @@ function unduhDraft() {
     mapel.forEach(m => {
       plan.forEach(p => {
         const r = recDari(st, p.tahun, p.semester);
-        row.push((r && r.capaian && r.capaian[m.key]) ||
-          capaianBawaan(paket, m.key, (r && r.kelas) || p.kelas, p.semester));
+        row.push(capaianPakai(paket, r || { kelas: p.kelas, semester: p.semester }, m.key));
       });
     });
     cRows.push(row);
@@ -2363,6 +2455,7 @@ function imporCapaianSheet(rows, hasil) {
         const p = plan[k.k - 1];
         if (!p) return;
         const rec = ensureRecord(st, p.tahun + '|' + p.semester);
+        if (capaianSamaUmum(paket, k.key, rec.kelas, rec.semester, teks)) return;
         rec.capaian[k.key] = teks;
         hasil.capaian++;
       });
@@ -3045,6 +3138,16 @@ function initEvents() {
   $('#btnApplySiswa').addEventListener('click', applySiswaPaste);
   $('#btnApplyCapaian').addEventListener('click', applyCapaian);
 
+  // capaian bersama: satu kalimat per mapel, dipakai semua siswa
+  const btnCapUmum = $('#btnSimpanCapaianUmum');
+  if (btnCapUmum) btnCapUmum.addEventListener('click', simpanCapaianUmum);
+  const btnCapUmumHapus = $('#btnHapusCapaianUmum');
+  if (btnCapUmumHapus) btnCapUmumHapus.addEventListener('click', kosongkanCapaianUmum);
+  ['#capUmumKelas', '#capUmumSem'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.addEventListener('change', renderCapaianUmum);
+  });
+
   // tabel tempel nilai (seperti Excel)
   const gridPaste = $('#pasteGrid');
   if (gridPaste) gridPaste.addEventListener('paste', tempelKeGrid);
@@ -3390,6 +3493,7 @@ function renderAll() {
   renderSiswaForm();
   renderRecForm();
   renderNilaiEditor();
+  renderCapaianUmum();
   renderPasteGrid();
   renderEkskulForm();
   renderDesain();

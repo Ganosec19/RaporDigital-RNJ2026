@@ -206,7 +206,7 @@ const DEFAULT_SCHOOL = {
 function seedDB() {
   /* Mulai dari nol: aplikasi terbuka tanpa siswa. Data siswa baru muncul
      setelah guru menambah siswa sendiri atau mengunggah Excel. */
-  return { school: JSON.parse(JSON.stringify(DEFAULT_SCHOOL)), students: [] };
+  return { school: JSON.parse(JSON.stringify(DEFAULT_SCHOOL)), students: [], capaianUmum: {} };
 }
 
 /* ------------------------------------------------------------------
@@ -332,6 +332,48 @@ function capaianBawaan(paket, key, kelas, semester) {
     : (/ganjil/i.test(String(semester || '')) ? 'Ganjil' : '');
   if (!sm || n < 10 || n > 12) return '';
   return CAPAIAN_CIPS[key][n + '|' + sm] || '';
+}
+
+/* ---------------------------------------------------------
+   Capaian bersama: satu kalimat per mapel, per kelas & semester.
+   Kalimat yang sama dipakai semua siswa. Disimpan di
+   DB.capaianUmum["10|Ganjil"][kunciMapel].
+   --------------------------------------------------------- */
+function kunciCapaianUmum(kelas, semester) {
+  const n = nomorKelas(kelas);
+  const sm = /genap/i.test(String(semester || '')) ? 'Genap'
+    : (/ganjil/i.test(String(semester || '')) ? 'Ganjil' : '');
+  return (n ? n : String(kelas || '').trim()) + '|' + sm;
+}
+
+/* Awalan "Peserta Didik" ditambahkan otomatis bila belum ada. */
+function denganAwalanPesertaDidik(teks) {
+  const t = String(teks == null ? '' : teks).trim().replace(/\s+/g, ' ');
+  if (!t) return '';
+  return /^peserta\s+didik\b/i.test(t) ? t : 'Peserta Didik ' + t;
+}
+
+function capaianUmum(paket, key, kelas, semester) {
+  if (typeof DB === 'undefined' || !DB || !DB.capaianUmum) return '';
+  const g = DB.capaianUmum[kunciCapaianUmum(kelas, semester)];
+  const t = g && g[key] ? g[key] : '';
+  return t ? denganAwalanPesertaDidik(t) : '';
+}
+
+/* Capaian yang dipakai rapor: isian siswa, lalu capaian bersama,
+   lalu capaian bawaan dari file sekolah. */
+function capaianPakai(paket, rec, key) {
+  const sendiri = rec && rec.capaian && rec.capaian[key];
+  if (sendiri && String(sendiri).trim()) return String(sendiri).trim();
+  return capaianUmum(paket, key, rec && rec.kelas, rec && rec.semester) ||
+    capaianBawaan(paket, key, rec && rec.kelas, rec && rec.semester);
+}
+
+/* Benar bila teks sama dengan capaian bersama (tanpa beda huruf besar/kecil). */
+function capaianSamaUmum(paket, key, kelas, semester, teks) {
+  const a = denganAwalanPesertaDidik(teks).toLowerCase();
+  const b = denganAwalanPesertaDidik(capaianUmum(paket, key, kelas, semester)).toLowerCase();
+  return !!b && a === b;
 }
 /* ---------------------------------------------------------
    Utilitas kecil (dipakai app.js & rapor.js)
