@@ -261,14 +261,19 @@ function newRecord(siswa) {
   };
 }
 
+/* Sedang mengetik di kolom Tahun Pelajaran: jangan paksa tahun dari kunci
+   semester, karena ketikan akan dikembalikan ke tahun lama. */
+let editTahun = false;
+
 function ensureRecord(siswa, key) {
   if (!siswa.records) siswa.records = {};
   const lengkapi = (r, k) => {
     const [th, sm] = String(k).split('|');
     /* Kunci semester adalah sumber kebenaran. Tahun & semester di dalam
        catatan harus sama dengan kuncinya, supaya rapor tidak tercetak
-       "Ganjil" untuk semua semester (bug data hasil impor lama). */
-    if (th && r.tahun !== th) r.tahun = th;
+       "Ganjil" untuk semua semester (bug data hasil impor lama).
+       Pengecualian: saat tahun sedang diketik, isian dibiarkan dulu. */
+    if (th && r.tahun !== th && !editTahun) r.tahun = th;
     if (sm && r.semester !== sm) r.semester = sm;
     if (!r.nilai) r.nilai = {};
     // data lama: nilai SBK/PJOK/Prakarya terpisah → satu nilai Keterampilan Wajib
@@ -611,7 +616,7 @@ function renderRecForm() {
   const namaSem = ((rec.tahun || '') + ' — ' + (rec.semester || '')).replace(/^ — | — $/g, '');
   $('#recForm').innerHTML = '' +
     '<div class="grid2">' +
-      '<div class="field"><label>Tahun Pelajaran</label><input data-rec="tahun" value="' + esc(rec.tahun || '') + '" placeholder="2025/2026" inputmode="numeric" autocomplete="off" spellcheck="false"><div class="hint" style="margin:4px 0 0">Tulis lengkap, contoh 2025/2026. Boleh juga 2025-2026.</div></div>' +
+      '<div class="field"><label>Tahun Pelajaran</label><input data-rec="tahun" value="' + esc(rec.tahun || '') + '" placeholder="2025/2026" autocomplete="off" spellcheck="false"><div class="hint" style="margin:4px 0 0">Tulis lengkap, contoh 2025/2026. Boleh juga 2025-2026. Cukup tulis 2026, otomatis jadi 2026/2027.</div></div>' +
       '<div class="field"><label>Semester</label><select data-rec="semester">' +
         ['Ganjil', 'Genap'].map(x => '<option' + (rec.semester === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
       '<div class="field"><label>Kelas</label><select data-rec="kelas">' +
@@ -623,7 +628,62 @@ function renderRecForm() {
       '<label>Tempat &amp; tanggal rapor — ' + esc(namaSem) + '</label>' +
       '<input data-rec="ttdTeks" value="' + esc(rec.ttdTeks || (rec.tanggal ? ((rec.tempat ? rec.tempat + ', ' : '') + tanggalIndo(rec.tanggal)) : '')) + '" placeholder="Cikarang, 21 Desember 2025">' +
       '<div class="hint" style="margin:6px 0 0">Isian ini hanya untuk semester yang dibuka di atas. Contoh: untuk kelas X semester Genap tahun 2024/2025, pilih <b>2024/2025 — Genap</b> di kotak “Semester yang dibuka”, lalu isi di sini. Bila dikosongkan, rapor mencetak kotak titik-titik. Daftar semua semester ada di menu 6 (Cetak).</div>' +
-    '</div>';
+    '</div>' +
+    '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn btn-sm btn-danger" type="button" id="btnHapusRec">Hapus semester ini</button>' +
+      '<button class="btn btn-sm" type="button" id="btnHapusKosong">Hapus semua semester kosong</button>' +
+    '</div>' +
+    '<div class="hint" style="margin:6px 0 0">Paket C hanya 3 tahun (6 semester). Tombol pertama menghapus semester yang sedang dibuka. Tombol kedua menghapus semua semester yang belum punya nilai, tanggal, atau catatan, jadi daftar tahun kembali rapi. Semester yang sudah terisi tidak ikut terhapus.</div>';
+}
+
+/* Semester kosong: belum ada nilai, tanggal, catatan, atau kehadiran.
+   Capaian yang masih sama dengan capaian bawaan dianggap kosong. */
+function semesterKosong(s, rec) {
+  if (!rec) return true;
+  const nilai = rec.nilai || {};
+  if (Object.keys(nilai).some(k => nilai[k] != null && String(nilai[k]).trim() !== '')) return false;
+  const cap = rec.capaian || {};
+  const capIsi = Object.keys(cap).some(k => {
+    const v = String(cap[k] == null ? '' : cap[k]).trim();
+    if (!v) return false;
+    const dasar = String(capaianBawaan(paketOf(s), k, rec.kelas, rec.semester) || '').trim();
+    return v !== dasar;
+  });
+  if (capIsi) return false;
+  if (String(rec.ttdTeks || '').trim() || String(rec.tanggal || '').trim() || String(rec.catatan || '').trim()) return false;
+  const abs = rec.absensi || {};
+  const adaAbsen = ['izin', 'sakit', 'alpa'].some(k => {
+    const v = String(abs[k] == null ? '' : abs[k]).trim();
+    return v && v !== '-' && v !== '0';
+  });
+  return !adaAbsen;
+}
+
+function hapusSemesterAktif() {
+  const s = activeSiswa(); if (!s || !s.records[s.aktif]) return;
+  const k = s.aktif;
+  const [th, sm] = String(k).split('|');
+  if (!confirm('Hapus semester ' + th + ' — ' + sm + '?\nNilai, capaian, dan tanggal semester ini ikut terhapus. Tindakan ini tidak bisa dibatalkan.')) return;
+  delete s.records[k];
+  const keys = recList(s);
+  s.aktif = keys.length ? keys[keys.length - 1] : '';
+  ui.previewSemua = false;
+  save();
+  renderRecForm(); renderNilaiEditor(); renderEkskulForm(); renderPreview(); renderSiswaList(); renderTanggalCetak(); syncPreviewSelects();
+  toast('Semester ' + th + ' — ' + sm + ' dihapus.', 'ok');
+}
+
+function hapusSemesterKosong() {
+  const s = activeSiswa(); if (!s) return;
+  const buang = recList(s).filter(k => k !== s.aktif && semesterKosong(s, s.records[k]));
+  if (!buang.length) { toast('Tidak ada semester kosong yang perlu dihapus.', 'ok'); return; }
+  if (!confirm('Hapus ' + buang.length + ' semester kosong?\n' +
+    buang.map(k => k.split('|').join(' — ')).join('\n') +
+    '\n\nSemester yang sudah punya nilai atau tanggal tidak dihapus.')) return;
+  buang.forEach(k => { delete s.records[k]; });
+  save();
+  renderRecForm(); renderNilaiEditor(); renderEkskulForm(); renderPreview(); renderSiswaList(); renderTanggalCetak(); syncPreviewSelects();
+  toast(buang.length + ' semester kosong dihapus.', 'ok');
 }
 
 function renderNilaiEditor() {
@@ -1135,8 +1195,8 @@ const ALIAS = {
   sbk: ['sbk', 'senibudaya', 'senibudayadanketerampilan'],
   pjok: ['pjok', 'penjas', 'jasmani', 'olahraga'],
   prakarya: ['prakarya', 'prakaryadankewirausahaan'],
-  mancakrida: ['mancakrida', 'kunjunganmuseum', 'outbond', 'outingclass'],
-  ketpilihan: ['keterampilanpilihan', 'olahkata', 'wordprocessing', 'tik', 'teknologiinformasi', 'publicspeaking', 'hantaran'],
+  mancakrida: ['mancakrida', 'kunjunganmuseum', 'outbond', 'outingclass', 'publicspeaking', 'publicspeakingpemberdayaan', 'pemberdayaan'],
+  ketpilihan: ['keterampilanpilihan', 'olahkata', 'wordprocessing', 'tik', 'teknologiinformasi', 'teknologiinformasidankomunikasi', 'hantaran'],
 };
 
 function matchMapel(cell, list) {
@@ -1533,7 +1593,7 @@ function buatSiswaBaru() {
 /* =========================================================
    EXCEL PENUH — unduh & unggah satu berkas (4 tab)
    ========================================================= */
-const SHEET = { siswa: 'Data Siswa', nilai: 'Daftar Nilai', nilai6: 'Nilai 6 Semester', capaian: 'Capaian', kkm: 'KKM', petunjuk: 'Petunjuk' };
+const SHEET = { siswa: 'Data Siswa', nilai: 'Daftar Nilai', nilai6: 'Nilai 6 Semester', nilaiAlt: 'Nilai', capaian: 'Capaian', kkm: 'KKM', petunjuk: 'Petunjuk' };
 
 function xlsxSiap() { return typeof XLSX !== 'undefined'; }
 
@@ -1739,9 +1799,10 @@ function unduhDraft() {
   DB.students.forEach(st => {
     const plan = rencanaSemester(st, '', jmlSem);
     const row = [no6++, st.nisn || '', st.nipd || '', st.nama || '', kelasSiswa(st), plan[0] ? plan[0].tahun : thDraf];
-    plan.forEach(p => {
-      const r = recDari(st, p.tahun, p.semester);
-      mapel.forEach(m => {
+    /* Urutan kolom harus sama dengan judul: mapel dulu, lalu semester. */
+    mapel.forEach(m => {
+      plan.forEach(p => {
+        const r = recDari(st, p.tahun, p.semester);
         row.push(r && r.nilai[m.key] != null ? r.nilai[m.key] : '');
       });
     });
@@ -1783,10 +1844,13 @@ function unduhDraft() {
     const plan = rencanaSemester(st, '', jmlSem);
     const row = [noC++, st.nisn || '', st.nipd || '', st.nama || '', kelasSiswa(st),
       plan[0] ? plan[0].tahun : thDraf];
-    plan.forEach(p => {
-      const r = recDari(st, p.tahun, p.semester);
-      mapel.forEach(m => row.push((r && r.capaian && r.capaian[m.key]) ||
-        capaianBawaan(paket, m.key, r && r.kelas, p.semester)));
+    /* Urutan kolom harus sama dengan judul: mapel dulu, lalu semester. */
+    mapel.forEach(m => {
+      plan.forEach(p => {
+        const r = recDari(st, p.tahun, p.semester);
+        row.push((r && r.capaian && r.capaian[m.key]) ||
+          capaianBawaan(paket, m.key, (r && r.kelas) || p.kelas, p.semester));
+      });
     });
     cRows.push(row);
   });
@@ -2067,23 +2131,48 @@ function imporNilaiSheet(rows, hasil) {
 /* Baca tab "Nilai 6 Semester": kelompok mapel di atas, nomor semester di barisnya. */
 function kolomNilai6(rows, hIdx, mapel, jmlDefault) {
   const barisJudul = rows[hIdx] || [];
+  const angkaSem = c => /^\d{1,2}(\s|\(|$)/.test(String(c == null ? '' : c).trim());
   let grupRow = -1, nomorRow = -1;
   for (let r = hIdx - 1; r >= 0 && r >= hIdx - 4; r--) {
     const sel = rows[r] || [];
     if (grupRow < 0 && sel.some(c => matchMapel(c, mapel))) grupRow = r;
-    if (nomorRow < 0 && sel.filter(c => /^\d{1,2}$/.test(String(c).trim())).length >= 3) nomorRow = r;
+    if (nomorRow < 0 && sel.filter(angkaSem).length >= 3) nomorRow = r;
+  }
+  /* Format PKBM: nama mapel ada di baris judul yang sama (No, NISN, Nama, mapel...). */
+  if (grupRow < 0 && barisJudul.some(c => matchMapel(c, mapel))) grupRow = hIdx;
+  const barisGrup = grupRow >= 0 ? (rows[grupRow] || []) : [];
+  /* Kolom mapel pertama (bukan selalu kolom ke-7). */
+  let mulai = 0;
+  for (let i = 0; i < barisGrup.length; i++) {
+    if (matchMapel(barisGrup[i], mapel)) { mulai = i; break; }
   }
   const kolom = [];
   let carry = null;
-  for (let i = 6; i < barisJudul.length; i++) {
-    const g = grupRow >= 0 ? String(rows[grupRow][i] || '').trim() : '';
+  const lebar = Math.max(barisJudul.length, barisGrup.length);
+  for (let i = mulai; i < lebar; i++) {
+    const g = grupRow >= 0 ? String(barisGrup[i] == null ? '' : barisGrup[i]).trim() : '';
     if (g) { const k = matchMapel(g, mapel); if (k) carry = k; }
     if (!carry) continue;
-    let n = nomorRow >= 0 ? parseInt(String(rows[nomorRow][i] || '').trim(), 10) : 0;
-    if (!(n >= 1)) n = ((i - 6) % jmlDefault) + 1;
+    let n = 0;
+    if (nomorRow >= 0) {
+      const m = String((rows[nomorRow] || [])[i] == null ? '' : (rows[nomorRow] || [])[i]).trim().match(/^(\d{1,2})/);
+      if (m) n = parseInt(m[1], 10);
+    }
+    if (!(n >= 1)) n = ((i - mulai) % jmlDefault) + 1;
     kolom.push({ i, key: carry, k: n });
   }
   return kolom;
+}
+
+/* Baris judul/subjudul di dalam tab tidak boleh dianggap siswa. */
+function barisBukanSiswa(row, cNama) {
+  const n0 = norm(row[0]);
+  if (n0 === 'no' || n0 === 'nomor' || n0 === 'nis' || n0 === 'nisn') return true;
+  const nm = cNama >= 0 ? norm(row[cNama]) : '';
+  if (nm === 'nama' || nm === 'namasiswa') return true;
+  if (/^tahun(pelajaran|awal)/.test(nm)) return true;
+  if (/^kelasawal/.test(nm)) return true;
+  return false;
 }
 
 function imporNilai6Sheet(rows, hasil) {
@@ -2110,25 +2199,36 @@ function imporNilai6Sheet(rows, hasil) {
   const kolom = kolomNilai6(rows, hIdx, mapel, jmlDraf);
   if (!kolom.length) return;
 
-  let tahunDraf = tahunSekarang();
+  let tahunDraf = '';
+  let kelasAwal = '';
   for (let r = 0; r < hIdx; r++) {
     const sel = rows[r] || [];
     for (let i = 0; i < sel.length - 1; i++) {
-      if (/^tahunawal/.test(norm(sel[i]))) {
+      const label = norm(sel[i]);
+      if (/^tahunawal/.test(label) || /^tahunpelajaran/.test(label)) {
         const m = String(sel[i + 1] || '').match(/(\d{4})\s*\/\s*(\d{4})/);
-        if (m) tahunDraf = m[1] + '/' + m[2];
+        /* "Tahun awal" lebih diutamakan daripada "Tahun Pelajaran". */
+        if (m && (!tahunDraf || /^tahunawal/.test(label))) tahunDraf = m[1] + '/' + m[2];
+      }
+      if (/^kelasawal/.test(label)) {
+        const k = String(sel[i + 1] || '').trim();
+        const nk = parseInt(k, 10);
+        kelasAwal = (nk >= 1 && nk < ROMAN.length) ? ROMAN[nk] : k;
       }
     }
   }
+  if (!tahunDraf) tahunDraf = tahunSekarang();
   const maksSem = kolom.reduce((a, k) => Math.max(a, k.k), 6);
 
   for (let i = hIdx + 1; i < rows.length; i++) {
     const row = rows[i];
     if (!row || barisKosong(row)) continue;
+    if (barisBukanSiswa(row, cNama)) continue;
     const nama = cNama >= 0 ? String(row[cNama] || '').trim() : '';
     const nisn = cNisn >= 0 ? String(row[cNisn] || '').replace(/\D/g, '') : '';
     const nipd = cNipd >= 0 ? String(row[cNipd] || '').trim() : '';
     if (!nama && !nisn && !nipd) continue;
+    if (!kolom.some(k => numOf(row[k.i]) !== null)) continue;
 
     let st = cariSiswaDraft(nisn, nama, nipd);
     if (!st) {
@@ -2140,7 +2240,7 @@ function imporNilai6Sheet(rows, hasil) {
       hasil.siswaBaru++;
     } else hasil.siswaUbah++;
 
-    const kelas = cKelas >= 0 ? String(row[cKelas] || '').trim() : '';
+    const kelas = (cKelas >= 0 ? String(row[cKelas] || '').trim() : '') || kelasAwal;
     if (kelas) { st.kelas = kelas; if (!st.diterimaKelas) st.diterimaKelas = kelas; }
     const selTh = cTahun >= 0 ? String(row[cTahun] || '').trim() : '';
     const thAwal = /\d{4}\s*\/\s*\d{4}/.test(selTh) ? selTh.replace(/\s/g, '') : tahunDraf;
@@ -2197,25 +2297,35 @@ function imporCapaianSheet(rows, hasil) {
     }
     const kolom = kolomNilai6(rows, hIdxBaru, mapel, jmlDraf);
     if (!kolom.length) return;
-    let tahunDraf = tahunSekarang();
+    let tahunDraf = '';
+    let kelasAwal = '';
     for (let r = 0; r < hIdxBaru; r++) {
       const sel = rows[r] || [];
       for (let i = 0; i < sel.length - 1; i++) {
-        if (/^tahunawal/.test(norm(sel[i]))) {
+        const label = norm(sel[i]);
+        if (/^tahunawal/.test(label) || /^tahunpelajaran/.test(label)) {
           const m = String(sel[i + 1] || '').match(/(\d{4})\s*\/\s*(\d{4})/);
-          if (m) tahunDraf = m[1] + '/' + m[2];
+          if (m && (!tahunDraf || /^tahunawal/.test(label))) tahunDraf = m[1] + '/' + m[2];
+        }
+        if (/^kelasawal/.test(label)) {
+          const k = String(sel[i + 1] || '').trim();
+          const nk = parseInt(k, 10);
+          kelasAwal = (nk >= 1 && nk < ROMAN.length) ? ROMAN[nk] : k;
         }
       }
     }
+    if (!tahunDraf) tahunDraf = tahunSekarang();
     const maksSem = kolom.reduce((a, k) => Math.max(a, k.k), 6);
 
     for (let i = hIdxBaru + 1; i < rows.length; i++) {
       const row = rows[i];
       if (!row || barisKosong(row)) continue;
+      if (barisBukanSiswa(row, cNama)) continue;
       const nama = cNama >= 0 ? String(row[cNama] || '').trim() : '';
       const nisn = cNisn >= 0 ? String(row[cNisn] || '').replace(/\D/g, '') : '';
       const nipd = cNipd >= 0 ? String(row[cNipd] || '').trim() : '';
       if (!nama && !nisn && !nipd) continue;
+      if (!kolom.some(k => String(row[k.i] == null ? '' : row[k.i]).trim())) continue;
 
       let st = cariSiswaDraft(nisn, nama, nipd);
       if (!st) {
@@ -2226,7 +2336,7 @@ function imporCapaianSheet(rows, hasil) {
         st.nipd = nipd || nisn;
         hasil.siswaBaru++;
       }
-      const kelas = cKelas >= 0 ? String(row[cKelas] || '').trim() : '';
+      const kelas = (cKelas >= 0 ? String(row[cKelas] || '').trim() : '') || kelasAwal;
       if (kelas) { st.kelas = kelas; if (!st.diterimaKelas) st.diterimaKelas = kelas; }
       const selTh = cTahun >= 0 ? String(row[cTahun] || '').trim() : '';
       const thAwal = /\d{4}\s*\/\s*\d{4}/.test(selTh) ? selTh.replace(/\s/g, '') : tahunDraf;
@@ -2332,7 +2442,7 @@ function imporWorkbook(buf) {
     return;
   }
 
-  const ada = ['siswa', 'nilai6', 'nilai', 'capaian', 'kkm'].filter(k => sheetDari(wb, SHEET[k]));
+  const ada = ['siswa', 'nilai6', 'nilai', 'nilaiAlt', 'capaian', 'kkm'].filter(k => sheetDari(wb, SHEET[k]));
   if (!ada.length) {
     status.className = 'status err';
     status.textContent = 'Berkas ini bukan draft rapor. Unduh dulu draft dari tombol di atas, isi, lalu unggah berkas itu.';
@@ -2353,7 +2463,8 @@ function imporWorkbook(buf) {
   const hasil = { siswaBaru: 0, siswaUbah: 0, nilai: 0, semester: 0, capaian: 0, kkm: 0, dilewati: 0 };
   const wsSiswa = sheetDari(wb, SHEET.siswa);
   if (wsSiswa) imporSiswaSheet(barisSheet(wsSiswa), hasil);
-  if (sheetDari(wb, SHEET.nilai6)) imporNilai6Sheet(barisSheet(sheetDari(wb, SHEET.nilai6), wsSiswa), hasil);
+  const wsN6 = sheetDari(wb, SHEET.nilai6) || sheetDari(wb, SHEET.nilaiAlt);
+  if (wsN6) imporNilai6Sheet(barisSheet(wsN6, wsSiswa), hasil);
   if (sheetDari(wb, SHEET.nilai)) imporNilaiSheet(barisSheet(sheetDari(wb, SHEET.nilai), wsSiswa), hasil);
   if (sheetDari(wb, SHEET.capaian)) imporCapaianSheet(barisSheet(sheetDari(wb, SHEET.capaian), wsSiswa), hasil);
   if (sheetDari(wb, SHEET.kkm)) imporKkmSheet(barisSheet(sheetDari(wb, SHEET.kkm)), hasil);
@@ -2752,13 +2863,30 @@ function initEvents() {
     }
   });
 
+  /* Selama kolom Tahun Pelajaran diisi, tahun tidak disamakan dengan kunci. */
+  document.addEventListener('focusin', e => {
+    if (e.target && e.target.dataset && e.target.dataset.rec === 'tahun') editTahun = true;
+  });
+  document.addEventListener('focusout', e => {
+    if (e.target && e.target.dataset && e.target.dataset.rec === 'tahun') {
+      setTimeout(() => { editTahun = false; }, 0);
+    }
+  });
+
   /* Tahun pelajaran dirapikan saat kolom ditinggalkan, bukan saat mengetik. */
   document.addEventListener('change', e => {
     if (!e.target || e.target.dataset.rec !== 'tahun') return;
+    editTahun = false;
+    const ketik = String(e.target.value || '');
     const s = activeSiswa(); const rec = activeRec();
     if (!s || !rec) return;
     const [kTh, kSm] = String(s.aktif || '').split('|');
-    const th = rapikanTahun(rec.tahun);
+    let th = rapikanTahun(ketik);
+    if (!th) {
+      /* Hanya 4 angka: anggap tahun awal, contoh 2026 → 2026/2027. */
+      const satu = ketik.trim().match(/^(\d{4})$/);
+      if (satu) th = satu[1] + '/' + (Number(satu[1]) + 1);
+    }
     if (!th) {
       rec.tahun = kTh || '';
       e.target.value = rec.tahun;
@@ -2778,7 +2906,7 @@ function initEvents() {
       s.records[kunciBaru] = rec;
       delete s.records[s.aktif];
       s.aktif = kunciBaru;
-      save(); renderTanggalCetak(); syncPreviewSelects(); schedulePreview();
+      save(); renderRecPick(); renderTanggalCetak(); syncPreviewSelects(); schedulePreview();
     }
   });
 
@@ -2829,6 +2957,13 @@ function initEvents() {
     s.aktif = e.target.value;
     save(); renderRecForm(); renderNilaiEditor(); renderEkskulForm(); renderPreview();
     renderSiswaList();
+  });
+
+  // hapus semester: yang dibuka saja, atau semua yang kosong
+  document.addEventListener('click', e => {
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('#btnHapusRec')) hapusSemesterAktif();
+    if (e.target.closest('#btnHapusKosong')) hapusSemesterKosong();
   });
 
   // semester berikutnya: lanjut sendiri dari semester terakhir

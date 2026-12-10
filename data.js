@@ -86,9 +86,11 @@ const PAKET = {
     kelasList: ['X', 'XI', 'XII'],
     tingkatan: '4',
     kkm: 72,
+    /* Nama dan urutan mapel mengikuti berkas "Nilai Paket C IPS.xlsx"
+       dari PKBM, supaya kolom Excel sama persis dengan rapor. */
     umum: [
       ['pabp', 'Pendidikan Agama dan Budi Pekerti'],
-      ['ppkn', 'Pendidikan Pancasila dan Kewarganegaraan'],
+      ['ppkn', 'Pendidikan Kewarganegaraan'],
       ['bindo', 'Bahasa Indonesia'],
       ['mat', 'Matematika'],
       ['sejarah', 'Sejarah Indonesia'],
@@ -97,16 +99,16 @@ const PAKET = {
     pilihanGroup: {
       judul: 'Kelompok Mata Pelajaran Pilihan (IPS)',
       items: [
-        ['ekonomi', 'Ekonomi'],
-        ['sosiologi', 'Sosiologi'],
         ['geografi', 'Geografi'],
-        ['sejarahpem', 'Sejarah Peminatan'],
+        ['sejarahpem', 'Sejarah'],
+        ['sosiologi', 'Sosiologi'],
+        ['ekonomi', 'Ekonomi'],
       ],
     },
     khusus: [
-      ['mancakrida', 'Mancakrida & Kunjungan Museum (Outbond-Outing Class)'],
-      ['wajib', 'Keterampilan Wajib ( SBK, PJOK, Prakarya & Kewirausahaan)'],
-      ['ketpilihan', 'Keterampilan Pilihan ( Olah kata (Word Processing), TIK)'],
+      ['mancakrida', 'Public Speaking (Pemberdayaan)'],
+      ['wajib', 'Keterampilan Wajib (SBK, PJOK, Prakarya & Kewirausahaan)'],
+      ['ketpilihan', 'Teknologi Informasi dan Komunikasi'],
     ],
   },
 };
@@ -202,6 +204,9 @@ const DEFAULT_SCHOOL = {
 };
 
 function seedDB(paket) {
+  /* Kelas awal contoh mengikuti paket: Paket C mulai kelas X. */
+  const kelasAwal = (paket === 'C-IPA' || paket === 'C-IPS') ? 'X'
+    : (paket === 'B' ? 'VII' : 'IV');
   const siswa = {
     id: 's1',
     noRapor: '2',
@@ -215,7 +220,7 @@ function seedDB(paket) {
     anakKe: '1',
     alamat: 'Jl. Kiasmawi No. 13, RT.003/RW.005, Kalijaya, Cikarang Barat, Kab. Bekasi',
     telepon: '-',
-    diterimaKelas: 'IV',
+    diterimaKelas: kelasAwal,
     diterimaTanggal: '2025-08-27',
     diterimaSebagai: 'Peserta Didik',
     ayah: 'NAMA AYAH',
@@ -230,8 +235,8 @@ function seedDB(paket) {
   };
 
   siswa.records['2025/2026|Ganjil'] = {
-    kelas: 'IV',
-    tingkatan: '2',
+    kelas: kelasAwal,
+    tingkatan: tingkatanSetara(kelasAwal),
     tahun: '2025/2026',
     semester: 'Ganjil',
     nilai: {
@@ -261,6 +266,10 @@ function seedDB(paket) {
     tempat: '',
     tanggal: '',
   };
+
+  /* Paket C IPS: capaian contoh dikosongkan supaya placeholder langsung
+     terisi capaian dari berkas "Nilai Paket C IPS.xlsx" (CAPAIAN_CIPS). */
+  if (paket === 'C-IPS') siswa.records['2025/2026|Ganjil'].capaian = {};
 
   return { school: JSON.parse(JSON.stringify(DEFAULT_SCHOOL)), students: [siswa] };
 }

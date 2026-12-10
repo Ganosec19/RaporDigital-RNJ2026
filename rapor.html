@@ -461,8 +461,15 @@ Nama Ibu : ..."></textarea>
 <div id="toast" class="status" style="position:fixed;right:18px;bottom:18px;z-index:99;max-width:340px;margin:0"></div>
 
 <script src="vendor/xlsx.full.min.js"></script>
-<script src="data.js?v=61"></script>
-<script src="rapor.js?v=61"></script>
-<script src="app.js?v=61"></script>
+<script>
+/* Cadangan: bila berkas pustaka Excel di atas gagal dimuat (404/jaringan),
+   pustaka diambil dari server cadangan supaya tombol Excel tetap berfungsi. */
+if (typeof XLSX === 'undefined') {
+  document.write('<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"><\/script>');
+}
+</script>
+<script src="data.js?v=64"></script>
+<script src="rapor.js?v=64"></script>
+<script src="app.js?v=69"></script>
 </body>
 </html>
