@@ -1768,13 +1768,26 @@ function rencanaSemester(st, tahunAwal, jumlah) {
   return out;
 }
 
-/* NISN, NIPD, dan Nama di tab lain mengikuti tab Data Siswa (isi sekali saja). */
+/* NISN, NIPD, Nama, dan Kelas di tab lain mengikuti tab Data Siswa (isi sekali saja).
+   t.kolom = pasangan [kolom di tab ini, kolom di Data Siswa]. */
+const TAUTAN_NILAI = [['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'F'], ['G', 'G']];
+const TAUTAN_NILAI6 = [['B', 'B'], ['C', 'C'], ['D', 'D'], ['E', 'F']];
+/* Nilai awal tiap sel tautan, supaya tetap benar walau aplikasi HP tidak menghitung rumus. */
+function nilaiSelSiswa(st, kol) {
+  if (!st) return '';
+  if (kol === 'B') return st.nisn || '';
+  if (kol === 'C') return st.nipd || '';
+  if (kol === 'D') return st.nama || '';
+  if (kol === 'F') return kelasSiswa(st);
+  if (kol === 'G') return tingkatanSiswa(st);
+  return '';
+}
 function tautkanSiswa(ws, daftar) {
   if (!ws) return;
   daftar.forEach(t => {
     const src = 5 + t.i;
-    ['B', 'C', 'D'].forEach(col => {
-      ws[col + t.r] = { t: 's', f: "'Data Siswa'!" + col + src, v: '' };
+    (t.kolom || [['B', 'B'], ['C', 'C'], ['D', 'D']]).forEach(p => {
+      ws[p[0] + t.r] = { t: 's', f: "'Data Siswa'!" + p[1] + src, v: nilaiSelSiswa(t.st, p[1]) };
     });
   });
 }
@@ -1795,6 +1808,7 @@ function unduhDraft() {
     ['1. Tab "Data Siswa" — isi atau perbaiki data siswa. Kolom Nama wajib terisi, NIPD/NISN sebaiknya juga. No Rapor dipakai pada sampul.'],
     ['2. Tab "Nilai 6 Semester" — satu baris per siswa, kolom 1-6 = semester 1 sampai 6. Tahun pelajaran naik otomatis tiap dua semester, kelas ikut naik. Cukup isi angka 0-100 pada semester yang ada; semester kosong tidak dibuat.'],
     ['3. Tab "Daftar Nilai" — format per tahun: NISN, NIPD, nama, kelas, dan tahun pelajaran sudah terisi. Isi angka di kolom Ganjil dan Genap.'],
+    ['   NISN, NIPD, nama, dan kelas di tab 2, 3, dan 4 terisi sendiri dari tab "Data Siswa". Tulis data siswa HANYA di tab "Data Siswa"; tab lain ikut berubah. Baris kosong tambahan (5 siswa) sudah tersambung, jadi siswa baru di tab "Data Siswa" langsung muncul di tab nilai. Jangan menimpa kolom itu dengan ketikan biasa; siswa ke-6 dan seterusnya: salin baris yang sudah ada (termasuk rumusnya) ke bawah.'],
     ['4. Tab "Capaian" — satu baris per semester: kolom 1 semester, kolom 2 tahun pelajaran, lalu satu kolom per mata pelajaran. Satu kalimat itu dipakai semua siswa pada semester dan tahun itu.'],
     ['5. Tab "KKM" — ubah KKM mata pelajaran bila perlu.'],
     ['6. Simpan berkas, lalu di aplikasi klik "Unggah kembali Excel". Semua data langsung masuk otomatis.'],
@@ -1852,6 +1866,8 @@ function unduhDraft() {
   /* Satu baris judul saja: tiap mapel punya kolom Ganjil dan Genap yang jelas. */
   mapel.forEach(m => { h1.push(m.nama + ' \u2014 Ganjil', m.nama + ' \u2014 Genap'); });
   nRows.push(h1);
+  /* Kolom "No" = nomor siswa (sama dengan tab Data Siswa), supaya baris nilai
+     bisa dicocokkan ke siswa walau nama belum terisi. */
   const barisNilai = (st, th, no) => {
     const g = st ? recDari(st, th, 'Ganjil') : null;
     const n = st ? recDari(st, th, 'Genap') : null;
@@ -1864,19 +1880,23 @@ function unduhDraft() {
     });
     return row;
   };
-  let nomorBaris = 1;
   const tautanNilai = [];
   DB.students.forEach((st, si) => {
     tahunDariSiswa(st).forEach(th => {
-      tautanNilai.push({ r: nRows.length + 1, i: si });
-      nRows.push(barisNilai(st, th, nomorBaris++));
+      tautanNilai.push({ r: nRows.length + 1, i: si, st });
+      nRows.push(barisNilai(st, th, si + 1));
     });
   });
-  for (let i = 0; i < 5; i++) nRows.push(barisNilai(null, tahun, nomorBaris++));
+  /* Baris kosong tambahan ikut tersambung ke Data Siswa, jadi siswa baru langsung terisi. */
+  for (let i = 0; i < 5; i++) {
+    tautanNilai.push({ r: nRows.length + 1, i: DB.students.length + i, kolom: TAUTAN_NILAI });
+    nRows.push(barisNilai(null, tahun, DB.students.length + i + 1));
+  }
   const nCols = [{ wch: 5 }, { wch: 15 }, { wch: 13 }, { wch: 50 }, { wch: 8 }, { wch: 14 }, { wch: 10 }];
   mapel.forEach(() => nCols.push({ wch: 15 }, { wch: 15 }));
   const wsNilai = tambahSheet(wb, SHEET.nilai, nRows, nCols,
     'A5:' + XLSX.utils.encode_col(h1.length - 1) + nRows.length);
+  /* Baris siswa yang sudah ada: hanya NISN, NIPD, nama (kelas tiap tahun bisa beda). */
   tautkanSiswa(wsNilai, tautanNilai);
 
   // ---- Nilai semua semester: satu baris per siswa, kolom 1..6 (atau 1..12) ----
@@ -1925,7 +1945,9 @@ function unduhDraft() {
   for (let j = 0; j < mapel.length * jmlSem; j++) n6Cols.push({ wch: 6 });
   const wsNilai6 = tambahSheet(wb, SHEET.nilai6, n6Rows, n6Cols,
     'A7:' + XLSX.utils.encode_col(n6Rows[6].length - 1) + n6Rows.length, merges);
-  tautkanSiswa(wsNilai6, DB.students.map((st, i) => ({ r: 8 + i, i })));
+  const tautanN6 = DB.students.map((st, i) => ({ r: 8 + i, i, st, kolom: TAUTAN_NILAI6 }));
+  for (let i = 0; i < 5; i++) tautanN6.push({ r: 8 + DB.students.length + i, i: DB.students.length + i, kolom: TAUTAN_NILAI6 });
+  tautkanSiswa(wsNilai6, tautanN6);
 
   // ---- Capaian: satu baris per semester, satu kalimat dipakai semua siswa ----
   const capPlan = [];
@@ -2001,6 +2023,48 @@ function barisSheet(ws, refWs) {
       if (!rows[R]) rows[R] = [];
       rows[R][C] = String(v == null ? '' : v).trim();
     }
+  }
+  return rows;
+}
+
+/* Cadangan: baris nilai yang NISN/NIPD/nama-nya kosong diisi dari tab Data Siswa
+   menurut nomor di kolom "No" (No nilai = No di tab Data Siswa). */
+function lengkapiDariDataSiswa(rows, wsSiswa) {
+  if (!wsSiswa || !rows || !rows.length) return rows;
+  const hIdx = rows.findIndex(r => r && norm(r[0]) === 'no' && r.some(c => norm(c) === 'nama'));
+  if (hIdx < 0) return rows;
+  const head = rows[hIdx].map(norm);
+  const cNisn = head.indexOf('nisn');
+  const cNipd = kolomCari(head, ['nipd', 'nis']);
+  const cNama = head.indexOf('nama');
+  if (cNama < 0) return rows;
+  const cKelas = head.indexOf('kelas');
+  const cTk = head.indexOf('tingkatan');
+  const sRows = barisSheet(wsSiswa);
+  const sIdx = sRows.findIndex(r => r && norm(r[0]) === 'no' && r.some(c => norm(c) === 'nama'));
+  if (sIdx < 0) return rows;
+  const sHead = sRows[sIdx].map(norm);
+  const sNisn = sHead.indexOf('nisn');
+  const sNipd = kolomCari(sHead, ['nipd', 'nis']);
+  const sNama = sHead.indexOf('nama');
+  const sKelas = sHead.indexOf('kelas');
+  const sTk = sHead.indexOf('tingkatan');
+  for (let r = hIdx + 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (!row || barisKosong(row)) continue;
+    const isi = c => (c >= 0 && row[c] != null) ? String(row[c]).trim() : '';
+    if (isi(cNisn) || isi(cNipd) || isi(cNama)) continue;
+    const no = parseInt(String(row[0] || '').replace(/\D/g, ''), 10);
+    if (!no) continue;
+    const src = sRows[sIdx + no];
+    if (!src) continue;
+    const sv = c => (c >= 0 && src[c] != null) ? String(src[c]).trim() : '';
+    if (!sv(sNama)) continue;
+    if (cNisn >= 0 && sNisn >= 0) row[cNisn] = sv(sNisn);
+    if (cNipd >= 0 && sNipd >= 0) row[cNipd] = sv(sNipd);
+    row[cNama] = sv(sNama);
+    if (cKelas >= 0 && sKelas >= 0 && !isi(cKelas)) row[cKelas] = sv(sKelas);
+    if (cTk >= 0 && sTk >= 0 && !isi(cTk)) row[cTk] = sv(sTk);
   }
   return rows;
 }
@@ -2631,8 +2695,9 @@ function imporWorkbook(buf) {
   const wsSiswa = sheetDari(wb, SHEET.siswa);
   if (wsSiswa) imporSiswaSheet(barisSheet(wsSiswa), hasil);
   const wsN6 = sheetDari(wb, SHEET.nilai6) || sheetDari(wb, SHEET.nilaiAlt);
-  if (wsN6) imporNilai6Sheet(barisSheet(wsN6, wsSiswa), hasil);
-  if (sheetDari(wb, SHEET.nilai)) imporNilaiSheet(barisSheet(sheetDari(wb, SHEET.nilai), wsSiswa), hasil);
+  if (wsN6) imporNilai6Sheet(lengkapiDariDataSiswa(barisSheet(wsN6, wsSiswa), wsSiswa), hasil);
+  const wsN = sheetDari(wb, SHEET.nilai);
+  if (wsN) imporNilaiSheet(lengkapiDariDataSiswa(barisSheet(wsN, wsSiswa), wsSiswa), hasil);
   if (sheetDari(wb, SHEET.capaian)) imporCapaianSheet(barisSheet(sheetDari(wb, SHEET.capaian), wsSiswa), hasil);
   if (sheetDari(wb, SHEET.kkm)) imporKkmSheet(barisSheet(sheetDari(wb, SHEET.kkm)), hasil);
 
