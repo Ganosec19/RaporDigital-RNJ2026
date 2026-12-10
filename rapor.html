@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapor Digital — Paket A</title>
+<link rel="stylesheet" href="styles.css?v=61">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <strong>Rapor Digital</strong>
+      <span id="brandPaket">PKBM • Paket A / B / C</span>
+    </div>
+    <nav id="nav">
+      <button data-tab="sekolah" class="active"><span class="num">1</span> Sekolah &amp; Tanda Tangan</button>
+      <button data-tab="siswa"><span class="num">2</span> Data Siswa</button>
+      <button data-tab="nilai"><span class="num">3</span> Nilai — Ketik Manual</button>
+      <button data-tab="nilaiotomatis"><span class="num">4</span> Nilai — Otomatis Excel</button>
+      <button data-tab="desain"><span class="num">5</span> Logo &amp; Watermark</button>
+      <button data-tab="cetak"><span class="num">6</span> Cetak / Simpan PDF</button>
+      <button data-tab="rekap"><span class="num">7</span> Rekap &amp; Peringkat</button>
+    </nav>
+    <div class="side-actions">
+      <button id="btnBackup" class="mini">Unduh cadangan (.json)</button>
+      <button id="btnRiwayat" class="mini">Riwayat otomatis</button>
+      <label class="mini">Muat cadangan<input type="file" id="fileRestore" accept=".json,application/json"></label>
+      <a class="mini" href="index.html">← Beranda &amp; pilih paket</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="alur-bar" id="alurBar">
+      <span class="alur-title">Alur isi rapor</span>
+      <button type="button" data-go="sekolah"><b>1</b> Sekolah</button>
+      <button type="button" data-go="siswa"><b>2</b> Siswa</button>
+      <button type="button" data-go="nilai"><b>3</b> Nilai manual</button>
+      <button type="button" data-go="nilaiotomatis"><b>4</b> Nilai Excel</button>
+      <button type="button" data-go="desain"><b>5</b> Logo</button>
+      <button type="button" data-go="cetak"><b>6</b> Cetak</button>
+    </div>
+
+    <section class="pane" data-pane="sekolah">
+      <div class="submenu" id="submenuSekolah">
+        <h2>Identitas &amp; Tanda Tangan</h2>
+        <p class="hint" style="margin:0 0 12px">Pilih satu bagian saja. Isi, klik <b>Simpan</b>, lalu kembali ke pilihan — tampilan tidak menumpuk.</p>
+        <button class="sub-item" data-sub="identitas" type="button">
+          <b>1. Isi Identitas Sekolah</b>
+          <small>Nama sekolah, NPSN, alamat di cover, alamat singkat untuk header rapor, kontak.</small>
+        </button>
+        <button class="sub-item" data-sub="penanda" type="button">
+          <b>2. Penanda Tangan</b>
+          <small>Nama kepala sekolah, NIP, nama wali kelas, dan tempat &amp; tanggal.</small>
+        </button>
+        <button class="sub-item" data-sub="ttd" type="button">
+          <b>3. Foto Tanda Tangan &amp; Stempel</b>
+          <small>TTD kepala sekolah (satu untuk semua tahun), TTD guru per tahun, dan stempel.</small>
+        </button>
+      </div>
+
+      <div class="subview" data-sub="identitas" hidden>
+        <button class="mini back" data-back="1" type="button">← Kembali ke pilihan</button>
+        <h2>Identitas Sekolah</h2>
+        <p class="hint">Semua kolom sudah berisi contoh. Ganti dengan data sekolah Anda — hasilnya langsung tampil di rapor sebelah kanan.</p>
+        <div class="card"><h3>Satuan Pendidikan</h3><div id="schoolForm"></div></div>
+        <button class="btn btn-primary btn-sm" data-save="1" type="button">Simpan &amp; kembali</button>
+      </div>
+
+      <div class="subview" data-sub="penanda" hidden>
+        <button class="mini back" data-back="1" type="button">← Kembali ke pilihan</button>
+        <h2>Penanda Tangan</h2>
+        <p class="hint">Nama yang tercetak di rapor. Foto tanda tangannya diunggah di bagian 3.</p>
+        <div class="card"><h3>Penanda Tangan</h3><div id="ttdForm"></div></div>
+        <div class="card">
+          <h3>Wali Kelas per Tahun Pelajaran</h3>
+          <p class="hint" style="margin:0 0 10px">Bila gurunya berganti tiap tahun, isi nama dan NIP di baris tahun itu. Kosongkan bila sama dengan nama di atas.</p>
+          <div id="waliTahunForm"></div>
+        </div>
+        <button class="btn btn-primary btn-sm" data-save="1" type="button">Simpan &amp; kembali</button>
+      </div>
+
+      <div class="subview" data-sub="ttd" hidden>
+      <button class="mini back" data-back="1" type="button">← Kembali ke pilihan</button>
+      <h2>Foto Tanda Tangan &amp; Stempel</h2>
+
+      <div class="card">
+        <h3>Tanda Tangan &amp; Stempel (gambar)</h3>
+        <p class="hint" style="margin:0 0 10px">Klik kotak tempat kosong di kiri, lalu pilih foto tanda tangan / stempel dari komputer atau HP. Latar transparan paling rapi. Stempel otomatis menimpa tanda tangan. Boleh dikosongkan — rapor tetap mencetak nama dan garis tanda tangan untuk diisi manual.</p>
+
+        <div class="ttd-item">
+          <div class="ttd-prev" id="prevTtdKepala"><span class="ttd-ph"><b>Foto TTD</b><small>Kepala sekolah</small></span></div>
+          <div class="ttd-ctl">
+            <div class="ttd-judul">Tanda tangan kepala sekolah</div>
+            <div class="row">
+              <label class="btn btn-sm" style="cursor:pointer;margin:0">Unggah<input type="file" id="fileTtdKepala" accept="image/*" style="display:none"></label>
+              <button class="btn btn-sm btn-danger" id="btnHapusTtdKepala" type="button">Hapus</button>
+            </div>
+            <div class="range-row" style="margin-top:6px"><input type="range" id="ttdKepalaSize" min="8" max="40" step="1"><output id="ttdKepalaSizeOut"></output></div>
+          </div>
+        </div>
+
+        <div class="ttd-item">
+          <div class="ttd-prev" id="prevTtdGuru"><span class="ttd-ph"><b>Foto TTD</b><small>Guru / wali kelas</small></span></div>
+          <div class="ttd-ctl">
+            <div class="ttd-judul">Tanda tangan guru / wali kelas</div>
+            <div class="field" style="margin:0 0 7px">
+              <label style="font-size:11px">Berlaku untuk tahun pelajaran</label>
+              <select id="ttdGuruTahun"></select>
+            </div>
+            <div class="row">
+              <label class="btn btn-sm" style="cursor:pointer;margin:0">Unggah<input type="file" id="fileTtdGuru" accept="image/*" style="display:none"></label>
+              <button class="btn btn-sm btn-danger" id="btnHapusTtdGuru" type="button">Hapus</button>
+            </div>
+            <div class="range-row" style="margin-top:6px"><input type="range" id="ttdGuruSize" min="8" max="40" step="1"><output id="ttdGuruSizeOut"></output></div>
+          </div>
+        </div>
+
+        <div class="ttd-item">
+          <div class="ttd-prev" id="prevStempel"><span class="ttd-ph"><b>Foto Stempel</b><small>Sekolah</small></span></div>
+          <div class="ttd-ctl">
+            <div class="ttd-judul">Stempel sekolah</div>
+            <div class="row">
+              <label class="btn btn-sm" style="cursor:pointer;margin:0">Unggah<input type="file" id="fileStempel" accept="image/*" style="display:none"></label>
+              <button class="btn btn-sm btn-danger" id="btnHapusStempel" type="button">Hapus</button>
+            </div>
+            <div class="range-row" style="margin-top:6px">              <input type="range" id="stempelSize" min="14" max="60" step="1"><output id="stempelSizeOut"></output>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" data-save="1" type="button" style="margin-top:12px">Simpan &amp; kembali</button>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="siswa" hidden>
+      <h2>Data Siswa</h2>
+      <p class="hint">Tabel seperti Excel: nomor urut otomatis, langsung ketik di sel. Kolom NIPD, NISN, dan Nama otomatis dipakai pada draft nilai dan rapor.</p>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn btn-primary btn-sm" id="btnAddSiswa">+ Tambah Siswa</button>
+        <label class="btn btn-sm" style="cursor:pointer;margin:0">Unggah Excel siswa<input type="file" id="fileSiswaXlsx" accept=".xlsx,.xls,.csv" style="display:none"></label>
+        <span class="hint" style="margin:0" id="siswaCount"></span>
+      </div>
+      <div class="xls-wrap"><table class="xls-table" id="siswaGrid"></table></div>
+      <p class="hint" style="margin:8px 0 14px;font-size:11.5px">Klik baris untuk mengubah data lengkap (tempat lahir, orang tua, foto) di bagian bawah.</p>
+
+      <div class="card">
+        <h3>Tempel dari Excel</h3>
+        <p class="hint" style="margin:0 0 8px">Salin blok dari Excel — kolom <b>No, NIPD, NISN, Nama, Kelas, L/P</b> — tempel di sini, lalu Terapkan. Siswa yang sudah ada dikenali dari NISN atau nama, jadi tidak dobel.</p>
+        <textarea id="pasteSiswa" class="short" placeholder="1&#9;001234&#9;0315793486&#9;SALSABILLA RAMLI AZIZ&#9;X&#9;P&#10;2&#9;001235&#9;0315793487&#9;FAISAL FARID&#9;X&#9;L"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-primary btn-sm" id="btnApplySiswa">Terapkan</button>
+        </div>
+        <div class="status" id="statusSiswa"></div>
+      </div>
+
+      <div class="card"><h3>Data lengkap siswa terpilih</h3><div id="siswaForm"></div></div>
+
+      <div class="card">
+        <h3>Tempel identitas siswa (label : isi)</h3>
+        <p class="hint" style="margin:0 0 8px">Untuk siswa yang sedang dipilih. Tulis satu baris per isian, dengan format <b>Label : isi</b>.</p>
+        <textarea id="pasteIdentitas" class="short" placeholder="Nama Peserta Didik : FAISAL FARID
+NISN : 0315793486
+Tempat Lahir : Sukabumi
+Tanggal Lahir : 16 Juni 2015
+Jenis Kelamin : Perempuan
+Agama : Islam
+Alamat : ...
+Nama Ayah : ...
+Nama Ibu : ..."></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-primary btn-sm" id="btnApplyIdentitas">Terapkan ke Siswa Terpilih</button>
+        </div>
+        <div class="status" id="statusIdentitas"></div>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="nilai" hidden>
+      <h2>Nilai — Ketik Manual</h2>
+      <p class="hint">Ikuti langkah 1 sampai 5 di bawah, dari atas ke bawah. Semua isian langsung tersimpan dan tampil di pratinjau kanan.</p>
+      <div class="card" style="background:#f8fafc">
+        <h3>Ringkasan langkah</h3>
+        <ol class="langkah-list">
+          <li>Pilih semester yang diisi (langkah 1).</li>
+          <li>Tempel nilai dari Excel, atau ketik satu per satu (langkah 2 atau 3).</li>
+          <li>Isi capaian tiap mapel (langkah 4).</li>
+          <li>Isi ekstrakurikuler, kehadiran, dan catatan (langkah 5).</li>
+        </ol>
+        <p class="hint" style="margin:8px 0 0">Untuk banyak siswa sekaligus, pakai menu <b>Nilai — Otomatis Excel</b>.</p>
+      </div>
+
+      <div class="card">
+        <h3>Langkah 1 — Pilih semester yang diisi</h3>
+        <div class="field" style="margin:0 0 10px">
+          <label>Semester siswa ini — klik untuk membuka</label>
+          <div class="sem-pick" id="recPick"></div>
+          <div class="hint" style="margin:4px 0 0">Semua isian di bawah berlaku untuk semester yang dibuka. Status di kanan menunjukkan tanggal rapor semester itu.</div>
+        </div>
+        <div id="recForm"></div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn btn-sm" id="btnNewRec">+ Semester berikutnya</button>
+          <button class="btn btn-sm" id="btnBuatGenap">Salin struktur ke semester Genap</button>
+        </div>
+        <div class="hint" style="margin:8px 0 0">Satu siswa bisa punya banyak semester: Ganjil dan Genap tahun ini, lalu Ganjil dan Genap tahun berikutnya. Pilih semester di kotak “Semester yang dibuka” di atas.</div>
+      </div>
+
+      <div class="card">
+        <h3>Draft Excel — sekali unggah langsung penuh</h3>
+        <p class="hint" style="margin:0 0 10px">Unduh satu file Excel berisi <b>6 tab</b>: <b>Petunjuk</b>, <b>Data Siswa</b>, <b>Nilai 6 Semester</b> (satu baris per siswa, kolom 1–6 untuk semester 1 sampai 6; tahun pelajaran dan kelas naik otomatis), <b>Daftar Nilai</b> (per tahun, kolom Ganjil dan Genap), <b>Capaian</b> (satu baris per siswa, satu kolom per mapel &amp; semester), dan <b>KKM</b>. Isi di Excel, simpan, lalu unggah kembali — semua langsung masuk tanpa mengetik ulang.</p>
+        <p class="hint" style="margin:0 0 10px;font-size:11.5px"><b>Isi nama sekali saja.</b> NISN, NIPD, dan Nama di tab Nilai 6 Semester, Daftar Nilai, dan Capaian terisi otomatis dari tab <b>Data Siswa</b>. Cukup ketik di Data Siswa, tab lain ikut berubah.</p>
+        <p class="hint" style="margin:0 0 10px;font-size:11.5px"><b>Urutan kolom sama di semua tab:</b> No, NISN, NIPD, Nama. Jadi data selalu ketemu walau nama ditulis beda spasi atau tanda baca.</p>
+        <p class="hint" style="margin:0 0 10px;font-size:11.5px"><b>Cara kerja semester otomatis:</b> guru menulis tahun awal dan kelas awal (mis. 2023/2024 kelas X). Semester 1 dan 2 masuk tahun itu, semester 3 dan 4 masuk tahun berikutnya dengan kelas XI, dan seterusnya. Semester yang kosong tidak dibuat, jadi siswa bisa punya 3 semester saja atau penuh 6 semester. Tahun awal juga bisa ditulis manual per baris siswa.</p>
+        <p class="hint" style="margin:0 0 10px;font-size:11.5px"><b>Cara isi header rapor:</b> nama sekolah &amp; alamat otomatis dari menu 1 · <b>Kelas</b> kolom per baris · <b>Semester</b> otomatis dari kolom Ganjil/Genap · <b>Tingkatan</b> otomatis dari paket · <b>Tahun Pelajaran</b> kolom tersendiri. Untuk tahun kedua, salin baris siswa lalu ganti tahunnya.</p>
+        <div class="row" style="margin-bottom:8px;align-items:flex-end">
+          <div class="field" style="margin:0;max-width:210px">
+            <label>Jumlah semester saat unduh draf</label>
+            <select id="draftSemester"><option value="6">6 semester (3 tahun)</option><option value="12">12 semester (6 tahun, Paket A)</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" id="btnUnduhDraft">Unduh Draft Excel (.xlsx)</button>
+          <label class="btn btn-sm" style="cursor:pointer">Unggah kembali Excel<input type="file" id="fileDraft" accept=".xlsx,.xls,.csv,.txt,.tsv" style="display:none"></label>
+        </div>
+        <div class="status" id="statusDraft"></div>
+        <div class="hint" style="margin:8px 0 0;font-size:11.5px">Jumlah semester saat unggah dibaca dari berkas, bukan dari pilihan di atas. Draft lama berformat CSV tetap bisa diunggah.</div>
+      </div>
+
+      <div class="card">
+        <h3>Langkah 2 — Tempel nilai dari Excel (cepat)</h3>
+        <p class="hint" style="margin:0 0 10px">Klik satu sel, lalu tekan Ctrl+V. Data dari Excel turun ke baris di bawahnya pada kolom yang sama. Jadi bisa tempel <b>nama siswa dulu</b> di kolom Nama, lalu <b>kolom nilai</b> mapel berikutnya. Blok beberapa kolom juga bisa ditempel sekaligus.</p>
+        <div class="row" style="margin-bottom:8px;align-items:flex-end">
+          <div class="field" style="margin:0;max-width:190px">
+            <label>Nilai masuk ke semester</label>
+            <select id="pasteSemester"><option>Ganjil</option><option>Genap</option></select>
+          </div>
+          <div class="field" style="margin:0 0 0 8px;max-width:170px">
+            <label>Tampilkan kelas</label>
+            <select id="pasteKelas"><option value="">Semua kelas</option></select>
+          </div>
+          <div class="hint" id="pasteTahunInfo" style="margin:0 0 8px"></div>
+          <button class="btn btn-sm" id="btnPasteTambah" type="button">+ Tambah baris</button>
+          <button class="btn btn-primary btn-sm" id="btnApplyPasteNilai" type="button">Terapkan &amp; Simpan</button>
+        </div>
+        <div class="xls-wrap paste-wrap"><table class="xls-table paste-table" id="pasteGrid"></table></div>
+        <datalist id="pasteKelasList"></datalist>
+        <div class="status" id="statusNilai"></div>
+        <div class="hint" style="margin:8px 0 0;font-size:11.5px">Baris kosong di bawah dipakai untuk siswa baru. Nama atau NISN yang sudah ada akan diperbarui, bukan digandakan. Kolom Kelas diisi kelas paket ini (mis. X, XI, XII); kelas lain tetap boleh ditulis untuk siswa pindahan. Pilih kelas di "Tampilkan kelas" dulu bila ingin mengisi satu kelas saja.</div>
+      </div>
+
+      <div class="card">
+        <h3>Langkah 3 — Ketik nilai per mata pelajaran</h3>
+        <p class="hint" id="capaianBawaanInfo" style="margin:0 0 8px;display:none">Kolom <b>Capaian</b> sudah terisi otomatis dari daftar capaian resmi Paket C — IPS untuk kelas dan semester yang dipilih. Teks boleh diubah manual; perubahan hanya berlaku untuk siswa dan semester ini.</p>
+        <div id="nilaiEditor"></div>
+      </div>
+
+      <div class="card" id="capaianCard">
+        <h3>Langkah 4 — Isi capaian tiap mapel</h3>
+        <p class="hint" style="margin:0 0 8px">Ketik langsung di kolom Capaian pada tabel langkah 3. Untuk Paket C — IPS, kolom itu sudah terisi capaian resmi sesuai kelas dan semester, dan tetap bisa diedit. Untuk mengisi banyak mapel sekaligus, tempel dua kolom dari Excel: nama mapel, lalu teks capaian.</p>
+        <textarea id="pasteCapaian" class="short" placeholder="Pendidikan Agama dan Budi Pekerti	Mampu beribadah dengan lebih mandiri...
+Bahasa Indonesia	Peserta didik mampu menulis paragraf dengan struktur jelas..."></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-primary btn-sm" id="btnApplyCapaian">Terapkan Capaian</button>
+        </div>
+        <div class="status" id="statusCapaian"></div>
+      </div>
+
+      <div class="card">
+        <h3>Langkah 5 — Ekstrakurikuler, kehadiran, catatan</h3>
+        <div id="ekskulForm"></div>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="nilaiotomatis" hidden>
+      <h2>Nilai — Otomatis Excel</h2>
+      <p class="hint">Satu file Excel mengisi identitas, nilai, dan capaian sekaligus. Cocok untuk banyak siswa dan banyak semester. Menu manual tidak perlu dipakai.</p>
+      <div class="card" style="background:#f8fafc">
+        <h3>Urutan pakai</h3>
+        <ol class="langkah-list">
+          <li><b>Unduh draft Excel.</b> Pilih jumlah semester di bawah.</li>
+          <li><b>Isi di Excel.</b> Nama siswa cukup di tab Data Siswa. Tab lain mengikuti.</li>
+          <li><b>Simpan file</b>, lalu klik <b>Unggah kembali Excel</b>.</li>
+          <li><b>Periksa pratinjau</b> di kanan. Bila ada yang salah, perbaiki di sini.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="desain" hidden>
+      <h2>Logo &amp; Watermark</h2>
+      <p class="hint">Unggah logo sekolah untuk kepala rapor dan logo samar (watermark) untuk latar halaman. Ukuran bisa diatur bebas, termasuk logo di sampul.</p>
+      <div class="card">
+        <h3>Logo Sekolah</h3>
+        <div class="logo-preview" id="logoPreview"><span>Belum ada logo</span></div>
+        <label class="btn btn-sm" style="display:inline-flex;cursor:pointer">Unggah logo<input type="file" id="fileLogo" accept="image/*" style="display:none"></label>
+        <button class="btn btn-sm btn-danger" id="btnHapusLogo">Hapus</button>
+        <div class="field" style="margin-top:12px">
+          <label>Tinggi logo</label>
+          <div class="range-row"><input type="range" id="logoTinggi" min="10" max="45" step="1"><output id="logoTinggiOut"></output></div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label>Ukuran logo di sampul</label>
+          <div class="range-row"><input type="range" id="logoSampul" min="20" max="105" step="1"><output id="logoSampulOut"></output></div>
+          <div class="hint" style="margin:6px 0 0">Geser ke kanan untuk memperbesar logo di halaman sampul. Logo di kepala rapor memakai pengaturan "Tinggi logo" di atas.</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Watermark Rapor</h3>
+        <div class="logo-preview" id="wmPreview"><span>Belum ada watermark</span></div>
+        <label class="btn btn-sm" style="display:inline-flex;cursor:pointer">Unggah watermark<input type="file" id="fileWm" accept="image/*" style="display:none"></label>
+        <button class="btn btn-sm btn-danger" id="btnHapusWm">Hapus</button>
+        <div class="field" style="margin-top:12px">
+          <label>Ukuran watermark</label>
+          <div class="range-row"><input type="range" id="wmSize" min="40" max="190" step="5"><output id="wmSizeOut"></output></div>
+        </div>
+        <div class="field">
+          <label>Kepekatan (opacity)</label>
+          <div class="range-row"><input type="range" id="wmOpacity" min="2" max="40" step="1"><output id="wmOpacityOut"></output></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="cetak" hidden>
+      <h2>Cetak &amp; Simpan PDF</h2>
+      <p class="hint">Satu semester = 5 halaman A4: sampul, identitas sekolah, keterangan diri, lembar isi, dan ekstrakurikuler. Bila beberapa semester dicetak, sampul, identitas sekolah, dan keterangan diri hanya sekali di awal tiap siswa. Ukuran sudah dikunci ke A4 210 × 297 mm sehingga tidak melebar dan tidak menggantung.</p>
+      <div class="card">
+        <h3>Yang dicetak</h3>
+        <div class="field">
+          <label>Siswa yang dicetak</label>
+          <select id="printScope">
+            <option value="active">Siswa yang sedang dibuka</option>
+            <option value="pilih">Pilih siswa (boleh beberapa)</option>
+            <option value="kelas">Satu kelas</option>
+            <option value="all">Semua siswa</option>
+          </select>
+        </div>
+        <div class="field" id="printSiswaWrap" hidden>
+          <div class="row" style="margin-bottom:6px">
+            <input id="printSiswaCari" placeholder="Cari nama / NISN…" style="flex:1 1 100%;min-width:0">
+            <button class="btn btn-sm" id="btnSiswaSemua" type="button">Pilih semua</button>
+            <button class="btn btn-sm" id="btnSiswaKosong" type="button">Kosongkan</button>
+          </div>
+          <div class="semester-pick pick-scroll" id="printSiswaList"></div>
+          <div class="hint" id="printSiswaInfo" style="margin:6px 0 0;font-size:11.5px"></div>
+        </div>
+        <div class="field" id="printKelasWrap" hidden>
+          <label>Kelas</label>
+          <select id="printKelas"></select>
+        </div>
+        <div class="field">
+          <label>Semester yang dicetak</label>
+          <select id="printSemester">
+            <option value="aktif">Semester aktif tiap siswa</option>
+            <option value="pilih">Pilih beberapa semester</option>
+            <option value="semua">Semua semester — rapor lengkap</option>
+          </select>
+        </div>
+        <div class="field" id="printSemesterWrap" hidden>
+          <label>Centang semester yang ingin dicetak</label>
+          <div class="semester-pick" id="printSemesterList"></div>
+        </div>
+        <div class="field">
+          <label>Cover / sampul</label>
+          <select id="printCover">
+            <option value="awal">Sekali di awal tiap siswa — rapi</option>
+            <option value="tidak">Tanpa cover</option>
+            <option value="tiap">Setiap semester (pilihan manual)</option>
+          </select>
+        </div>
+        <div class="card" style="margin:12px 0 0;background:#f8fafc">
+          <h3>Tanggal pembagian rapor</h3>
+          <p class="hint" style="margin:0 0 8px">Tanggal dicetak di halaman tanda tangan. Isinya per semester, jadi Ganjil dan Genap bisa berbeda. Bila kosong, rapor mencetak garis titik-titik.</p>
+          <p class="hint" style="margin:0 0 8px"><b>Cara mengisi:</b> klik <b>Ubah</b> di baris semester. Aplikasi membuka menu 3 pada semester itu. Isi kolom <b>Tempat &amp; tanggal rapor</b> di sana. Semester yang sudah dibuka ditandai hijau.</p>
+          <div class="tgl-list" id="tglList"></div>
+          <p class="hint" style="margin:6px 0 0;font-size:11.5px">Daftar ini untuk siswa yang sedang dibuka. Ganti siswa lewat kotak nama di jendela pratinjau.</p>
+        </div>
+
+        <div class="card" style="margin:12px 0 0;background:#f8fafc">
+          <h3>Bagian yang dicetak</h3>
+          <div class="semester-pick" id="printBagian">
+            <label><input type="checkbox" value="identitas" checked><span>Identitas sekolah (halaman 2)</span></label>
+            <label><input type="checkbox" value="diri" checked><span>Keterangan diri &amp; tanda tangan (halaman 3)</span></label>
+            <label><input type="checkbox" value="nilai" checked><span>Lembar nilai (halaman 4)</span></label>
+            <label><input type="checkbox" value="ekskul" checked><span>Ekstrakurikuler &amp; catatan (halaman 5)</span></label>
+          </div>
+          <p class="hint" style="margin:8px 0 0;font-size:11.5px">Cover diatur di pilihan <b>Cover / sampul</b> di atas. Bila satu siswa dicetak beberapa semester: cover, identitas sekolah, dan keterangan diri hanya sekali di awal. Tiap semester berisi lembar nilai dan ekstrakurikuler saja, jadi tidak berulang di tengah.</p>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn btn-primary" id="btnPrint">Cetak / Simpan sebagai PDF</button>
+        </div>
+        <p class="hint" style="margin-top:10px">Pada jendela cetak, pilih <b>Tujuan: Save as PDF</b>, ukuran kertas <b>A4</b>, margin <b>None/Default</b>. Biarkan skala 100%.</p>
+        <div id="printInfo" class="status ok"></div>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="rekap" hidden>
+      <h2>Rekap Nilai &amp; Peringkat</h2>
+      <p class="hint">Ringkasan nilai semua siswa untuk satu tahun dan semester. Peringkat dihitung per kelas dari rata-rata nilai yang sudah terisi.</p>
+      <div class="card">
+        <div class="grid3">
+          <div class="field"><label>Tahun Pelajaran</label><select id="rekapTahun"></select></div>
+          <div class="field"><label>Semester</label><select id="rekapSemester"><option>Ganjil</option><option>Genap</option></select></div>
+          <div class="field"><label>Kelas</label><select id="rekapKelas"><option value="">Semua kelas</option></select></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-sm" id="btnRekapCsv">Unduh rekap (.csv)</button>
+          <span class="hint" id="rekapInfo" style="margin:0"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="xls-wrap" id="rekapWrap"></div>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="alat" hidden>
+      <h2>Alat Bantu (Opsional)</h2>
+      <p class="hint">Bagian ini hanya untuk mengisi <b>satu siswa</b> dengan cara salin-tempel. Kalau Anda memakai <b>Excel Massal</b> (menu 3), bagian ini tidak perlu dipakai — Excel sudah mengisi identitas, nilai, dan capaian sekaligus.</p>
+
+      <div class="card">
+        <h3>Tempel Capaian Kompetensi</h3>
+        <p class="hint" style="margin:0 0 8px">Untuk siswa yang sedang dipilih dan semester yang sedang aktif. Salin dua kolom dari Excel: nama mapel, lalu teks capaian.</p>
+        <textarea id="pasteCapaian" class="short" placeholder="Pendidikan Agama dan Budi Pekerti\tMampu beribadah dengan lebih mandiri...
+Bahasa Indonesia\tPeserta didik mampu menulis paragraf dengan struktur jelas..."></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-primary btn-sm" id="btnApplyCapaian">Terapkan Capaian</button>
+        </div>
+        <div class="status" id="statusCapaian"></div>
+      </div>
+
+      <div class="card">
+        <h3>Tempel Identitas Siswa (label : isi)</h3>
+        <p class="hint" style="margin:0 0 8px">Untuk siswa yang sedang dipilih. Tulis satu baris per isian, dengan format <b>Label : isi</b>.</p>
+        <textarea id="pasteIdentitas" class="short" placeholder="Nama Peserta Didik : FAISAL FARID
+NISN : 0315793486
+Tempat Lahir : Sukabumi
+Tanggal Lahir : 16 Juni 2015
+Jenis Kelamin : Perempuan
+Agama : Islam
+Alamat : ...
+Nama Ayah : ...
+Nama Ibu : ..."></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-primary btn-sm" id="btnApplyIdentitas">Terapkan ke Siswa Terpilih</button>
+        </div>
+        <div class="status" id="statusIdentitas"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="preview">
+    <div class="preview-bar">
+      <select id="previewStudent" title="Pilih siswa"></select>
+      <select id="previewRecord" title="Pilih semester"></select>
+      <span class="spacer"></span>
+      <button class="btn btn-primary btn-sm" id="btnPrintBar">Cetak / PDF</button>
+    </div>
+    <div class="stage-wrap" id="stageWrap"><div class="stage" id="stage"></div></div>
+  </section>
+</div>
+
+<div id="printRoot"></div>
+<div id="toast" class="status" style="position:fixed;right:18px;bottom:18px;z-index:99;max-width:340px;margin:0"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="data.js?v=61"></script>
+<script src="rapor.js?v=61"></script>
+<script src="app.js?v=61"></script>
+</body>
+</html>
