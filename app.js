@@ -1805,7 +1805,8 @@ function unduhDraft() {
     ['DRAFT RAPOR DIGITAL — ' + (PAKET_LABEL[paket] || paket)],
     [],
     ['Cara pakai:'],
-    ['1. Tab "Data Siswa" — isi atau perbaiki data siswa. Kolom Nama wajib terisi, NIPD/NISN sebaiknya juga. No Rapor dipakai pada sampul.'],
+    ['1. Tab "Data Siswa" — pusat data. Semua isian siswa ada di sini: NISN, NIPD, nama, No Rapor, kelas, tingkatan, L/P, tempat & tanggal lahir, agama, anak ke, alamat, telepon, ayah, ibu, wali beserta pekerjaannya, dan baris "diterima di sekolah ini". Kolom Nama wajib terisi.'],
+    ['   Isi di sini saja. Saat berkas diunggah kembali, seluruh kolom masuk ke aplikasi. Kolom yang dikosongkan ikut dikosongkan.'],
     ['2. Tab "Nilai 6 Semester" — satu baris per siswa, kolom 1-6 = semester 1 sampai 6. Tahun pelajaran naik otomatis tiap dua semester, kelas ikut naik. Cukup isi angka 0-100 pada semester yang ada; semester kosong tidak dibuat.'],
     ['3. Tab "Daftar Nilai" — format per tahun: NISN, NIPD, nama, kelas, dan tahun pelajaran sudah terisi. Isi angka di kolom Ganjil dan Genap.'],
     ['   NISN, NIPD, nama, dan kelas di tab 2, 3, dan 4 terisi sendiri dari tab "Data Siswa". Tulis data siswa HANYA di tab "Data Siswa"; tab lain ikut berubah. Baris kosong tambahan (5 siswa) sudah tersambung, jadi siswa baru di tab "Data Siswa" langsung muncul di tab nilai. Jangan menimpa kolom itu dengan ketikan biasa; siswa ke-6 dan seterusnya: salin baris yang sudah ada (termasuk rumusnya) ke bawah.'],
@@ -1841,23 +1842,33 @@ function unduhDraft() {
 
   // ---- Data Siswa ----
   /* Urutan kolom kunci SAMA di semua tab: No, NISN, NIPD, Nama. */
+  /* Semua isian data siswa dimuat di sini: Excel = pusat data. */
   const sHead = ['No', 'NISN', 'NIPD', 'Nama', 'No Rapor', 'Kelas', 'Tingkatan', 'L/P',
-    'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Alamat', 'Nama Ayah', 'Nama Ibu'];
+    'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Anak Ke', 'Alamat', 'Telepon',
+    'Nama Ayah', 'Pekerjaan Ayah', 'Nama Ibu', 'Pekerjaan Ibu',
+    'Nama Wali', 'Pekerjaan Wali', 'Diterima di Kelas', 'Tanggal Diterima', 'Diterima Sebagai'];
   const sRows = [['DATA SISWA'], ['Tahun Pelajaran', tahun], [], sHead];
   DB.students.forEach((s, i) => {
     sRows.push([i + 1, s.nisn || '', s.nipd || '', s.nama || '', s.noRapor || '',
       kelasSiswa(s), tingkatanSiswa(s),
       /^p/i.test(s.jenisKelamin || '') ? 'P' : 'L', s.tempatLahir || '', s.tanggalLahir || '',
-      s.agama || '', s.alamat || '', s.ayah || '', s.ibu || '']);
+      s.agama || '', s.anakKe || '', s.alamat || '', s.telepon || '',
+      s.ayah || '', s.pekerjaanAyah || '', s.ibu || '', s.pekerjaanIbu || '',
+      s.wali || '', s.pekerjaanWali || '',
+      s.diterimaKelas || '', s.diterimaTanggal || '', s.diterimaSebagai || '']);
   });
   for (let i = 0; i < 5; i++) {
-    sRows.push([DB.students.length + i + 1, '', '', '', '', '', (PAKET[paket] || {}).tingkatan || '',
-      '', '', '', '', '', '', '']);
+    const kosong = new Array(sHead.length).fill('');
+    kosong[0] = DB.students.length + i + 1;
+    kosong[6] = (PAKET[paket] || {}).tingkatan || '';
+    sRows.push(kosong);
   }
   tambahSheet(wb, SHEET.siswa, sRows, [
     { wch: 5 }, { wch: 15 }, { wch: 13 }, { wch: 50 }, { wch: 10 }, { wch: 8 }, { wch: 10 },
-    { wch: 5 }, { wch: 16 }, { wch: 13 }, { wch: 10 }, { wch: 42 }, { wch: 24 }, { wch: 24 },
-  ], 'A4:N' + sRows.length);
+    { wch: 5 }, { wch: 16 }, { wch: 13 }, { wch: 10 }, { wch: 8 }, { wch: 42 }, { wch: 14 },
+    { wch: 24 }, { wch: 18 }, { wch: 24 }, { wch: 18 }, { wch: 22 }, { wch: 18 },
+    { wch: 14 }, { wch: 14 }, { wch: 14 },
+  ], 'A4:' + XLSX.utils.encode_col(sHead.length - 1) + sRows.length);
 
   // ---- Daftar Nilai ----
   const nRows = [['DAFTAR NILAI'], ['Tahun Pelajaran', tahun],
@@ -2143,6 +2154,15 @@ function imporSiswaSheet(rows, hasil) {
   const cIbu = kolomCari(head, ['namaibu', 'ibu']);
   const cNoRapor = kolomCari(head, ['norapor', 'nomorapor']);
   const cTingkatan = kolomCari(head, ['tingkatan']);
+  const cAnakKe = kolomCari(head, ['anakke']);
+  const cTelepon = kolomCari(head, ['telepon', 'telp', 'hp', 'nomorhp']);
+  const cKerjaAyah = kolomCari(head, ['pekerjaanayah', 'kerjaayah', 'pekerjaanorangtuaayah']);
+  const cKerjaIbu = kolomCari(head, ['pekerjaanibu', 'kerjaibu', 'pekerjaanorangtuaibu']);
+  const cWali = kolomCari(head, ['namawali', 'wali', 'namaorangtua']);
+  const cKerjaWali = kolomCari(head, ['pekerjaanwali', 'kerjawali']);
+  const cTerimaKelas = kolomCari(head, ['diterimadikelas', 'diterimakelas']);
+  const cTerimaTgl = kolomCari(head, ['diterimatanggal', 'tanggalditerima', 'diterimatgl']);
+  const cTerimaSebagai = kolomCari(head, ['diterimasebagai']);
   const ambil = (row, i) => (i >= 0 ? String(row[i] || '').trim() : '');
 
   for (let i = hIdx + 1; i < rows.length; i++) {
@@ -2177,6 +2197,22 @@ function imporSiswaSheet(rows, hasil) {
     const ayah = ambil(row, cAyah); if (ayah) st.ayah = ayah;
     const ibu = ambil(row, cIbu); if (ibu) st.ibu = ibu;
     const noRapor = ambil(row, cNoRapor); if (noRapor) st.noRapor = noRapor;
+    /* Kolom tambahan: Excel = pusat data. Bila kolomnya ada tetapi selnya kosong,
+       isian di aplikasi ikut dikosongkan. Berkas lama tanpa kolom ini tidak menyentuhnya. */
+    const salin = (kol, kunci, ubah) => {
+      if (kol < 0) return;
+      const v = ambil(row, kol);
+      st[kunci] = ubah ? (ubah(v) || v) : v;
+    };
+    salin(cAnakKe, 'anakKe');
+    salin(cTelepon, 'telepon');
+    salin(cKerjaAyah, 'pekerjaanAyah');
+    salin(cKerjaIbu, 'pekerjaanIbu');
+    salin(cWali, 'wali');
+    salin(cKerjaWali, 'pekerjaanWali');
+    salin(cTerimaKelas, 'diterimaKelas');
+    salin(cTerimaTgl, 'diterimaTanggal', parseTanggalLahir);
+    salin(cTerimaSebagai, 'diterimaSebagai');
     const tingkatan = ambil(row, cTingkatan);
     if (tingkatan) {
       // Data Siswa = data induk: tingkatan dipakai untuk tahun terlama

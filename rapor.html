@@ -208,6 +208,7 @@ Nama Ibu : ..."></textarea>
       <div class="card">
         <h3>Draft Excel — sekali unggah langsung penuh</h3>
         <p class="hint" style="margin:0 0 10px">Unduh satu file Excel berisi <b>6 tab</b>: <b>Petunjuk</b>, <b>Data Siswa</b>, <b>Nilai 6 Semester</b> (satu baris per siswa, kolom 1–6 untuk semester 1 sampai 6; tahun pelajaran dan kelas naik otomatis), <b>Daftar Nilai</b> (per tahun, kolom Ganjil dan Genap), <b>Capaian</b> (satu baris per semester: kolom 1 semester, kolom 2 tahun pelajaran, lalu satu kolom per mapel — satu kalimat dipakai semua siswa), dan <b>KKM</b>. Isi di Excel, simpan, lalu unggah kembali — semua langsung masuk tanpa mengetik ulang.</p>
+        <p class="hint" style="margin:0 0 10px;font-size:11.5px"><b>Data Siswa = pusat data.</b> Semua isian siswa ada di tab itu: NISN, NIPD, nama, No Rapor, kelas, tingkatan, L/P, tempat &amp; tanggal lahir, agama, anak ke, alamat, telepon, nama &amp; pekerjaan ayah/ibu/wali, dan baris “diterima di sekolah ini”. Kalau sel dikosongkan di Excel, isian di aplikasi ikut kosong setelah unggah.</p>
         <p class="hint" style="margin:0 0 10px;font-size:11.5px"><b>Isi nama sekali saja.</b> Tulis siswa hanya di tab <b>Data Siswa</b>. NISN, NIPD, nama, dan kelas di tab Nilai 6 Semester dan Daftar Nilai terisi sendiri dan ikut berubah saat tab Data Siswa diedit — juga untuk 5 baris siswa baru di bawah. Tab Capaian tidak memuat nama siswa: cukup tulis satu kalimat per mapel untuk tiap semester.</p>
         <p class="hint" style="margin:0 0 10px;font-size:11.5px"><b>Urutan kolom sama di semua tab:</b> No, NISN, NIPD, Nama. Jadi data selalu ketemu walau nama ditulis beda spasi atau tanda baca.</p>
         <p class="hint" style="margin:0 0 10px;font-size:11.5px"><b>Cara kerja semester otomatis:</b> guru menulis tahun awal dan kelas awal (mis. 2023/2024 kelas X). Semester 1 dan 2 masuk tahun itu, semester 3 dan 4 masuk tahun berikutnya dengan kelas XI, dan seterusnya. Semester yang kosong tidak dibuat, jadi siswa bisa punya 3 semester saja atau penuh 6 semester. Tahun awal juga bisa ditulis manual per baris siswa.</p>
@@ -484,8 +485,8 @@ if (typeof XLSX === 'undefined') {
   document.write('<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"><\/script>');
 }
 </script>
-<script src="data.js?v=74"></script>
-<script src="rapor.js?v=74"></script>
-<script src="app.js?v=74"></script>
+<script src="data.js?v=75"></script>
+<script src="rapor.js?v=75"></script>
+<script src="app.js?v=75"></script>
 </body>
 </html>
