@@ -3,13 +3,13 @@ name: Ambil pustaka Excel
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   vendor:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,9 +18,18 @@ jobs:
           mkdir -p vendor
           curl -fsSL https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js -o vendor/xlsx.full.min.js
           ls -l vendor
+      - name: Ambil berkas dari production
+        run: |
+          base=https://rapor-digital-rnj-2026-0944r1.freebuff.site
+          curl -fsSL "$base/app.js" -o app.js
+          curl -fsSL "$base/data.js" -o data.js
+          curl -fsSL "$base/rapor.js" -o rapor.js
+          curl -fsSL "$base/rapor.html?paket=C-IPS" -o rapor.html
+          curl -fsSL "$base/styles.css" -o styles.css || true
+          ls -l app.js rapor.html
       - name: Simpan ke repo
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vendor/xlsx.full.min.js
-          if git diff --cached --quiet; then echo "Tidak ada perubahan"; else git commit -m "Tambah pustaka Excel di folder vendor" && git push; fi
+          git config user.name "sinkron-bot"
+          git config user.email "bot@example.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Tidak ada perubahan"; else git commit -m "Sinkron berkas dari production [skip ci]" && git push; fi
