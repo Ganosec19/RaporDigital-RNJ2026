@@ -203,75 +203,10 @@ const DEFAULT_SCHOOL = {
   predikatC: 60,
 };
 
-function seedDB(paket) {
-  /* Kelas awal contoh mengikuti paket: Paket C mulai kelas X. */
-  const kelasAwal = (paket === 'C-IPA' || paket === 'C-IPS') ? 'X'
-    : (paket === 'B' ? 'VII' : 'IV');
-  const siswa = {
-    id: 's1',
-    noRapor: '2',
-    nama: 'Faisal Farid',
-    nipd: '0',
-    nisn: '0000000000',
-    tempatLahir: 'Tempat Lahir',
-    tanggalLahir: '2015-06-16',
-    jenisKelamin: 'Laki-laki',
-    agama: 'Islam',
-    anakKe: '1',
-    alamat: 'Jl. Kiasmawi No. 13, RT.003/RW.005, Kalijaya, Cikarang Barat, Kab. Bekasi',
-    telepon: '-',
-    diterimaKelas: kelasAwal,
-    diterimaTanggal: '2025-08-27',
-    diterimaSebagai: 'Peserta Didik',
-    ayah: 'NAMA AYAH',
-    ibu: 'NAMA IBU',
-    pekerjaanAyah: 'Wiraswasta',
-    pekerjaanIbu: 'Ibu Rumah Tangga',
-    wali: '-',
-    pekerjaanWali: '-',
-    paket: (paket && PAKET[paket]) ? paket : 'A',
-    foto: '',
-    records: {},
-  };
-
-  siswa.records['2025/2026|Ganjil'] = {
-    kelas: kelasAwal,
-    tingkatan: tingkatanSetara(kelasAwal),
-    tahun: '2025/2026',
-    semester: 'Ganjil',
-    nilai: {
-      pabp: 82, ppkn: 83, bindo: 83, mat: 83, ipa: 80, ips: 82,
-      mancakrida: 84, wajib: 85, ketpilihan: 83,
-    },
-    kkm: {},
-    capaian: {
-      pabp: 'Mampu beribadah dengan lebih mandiri, disiplin, dan menunjukkan tanggung jawab dalam kehidupan sehari-hari.',
-      ppkn: 'Peserta didik memahami nilai-nilai dasar Pancasila dan mampu menjelaskan contoh penerapannya di lingkungan sekolah.',
-      bindo: 'Peserta didik mampu menulis paragraf dengan struktur jelas dan memahami teks bacaan sederhana.',
-      mat: 'Peserta didik mampu melakukan operasi hitung bilangan lebih kompleks serta memahami konsep pecahan.',
-      ipa: 'Peserta didik memahami konsep energi, gaya, dan perubahannya melalui kegiatan belajar dan percobaan sederhana.',
-      ips: 'Peserta didik memahami keragaman budaya, suku, dan agama di Indonesia.',
-      mancakrida: 'Peserta didik memahami keragaman budaya, suku, dan agama di Indonesia.',
-      wajib: 'Peserta didik memahami unsur seni musik, tari, dan rupa, serta mampu mengekspresikan dalam karya.',
-      ketpilihan: 'Peserta didik mampu menyusun teks dengan rapi menggunakan aplikasi pengolah kata.',
-    },
-    absensi: { izin: '-', sakit: '-', alpa: '-' },
-    ekskul: [
-      { nama: 'Badminton', predikat: 'A', keterangan: 'Peserta didik memahami teknik dasar bulu tangkis dengan baik.' },
-      { nama: 'Organisasi WB PKBM', predikat: 'A', keterangan: 'Peserta didik memahami peran anggota organisasi dengan baik.' },
-      { nama: 'English Club', predikat: 'A', keterangan: 'Peserta didik mampu menyusun kalimat sederhana dalam bahasa Inggris.' },
-    ],
-    catatan: 'Sudah menunjukkan perkembangan yang positif, pertahankan usaha dan tingkatkan disiplin agar prestasi semakin meningkat.',
-    ttdTeks: 'Cikarang, 21 Desember 2025',
-    tempat: '',
-    tanggal: '',
-  };
-
-  /* Paket C IPS: capaian contoh dikosongkan supaya placeholder langsung
-     terisi capaian dari berkas "Nilai Paket C IPS.xlsx" (CAPAIAN_CIPS). */
-  if (paket === 'C-IPS') siswa.records['2025/2026|Ganjil'].capaian = {};
-
-  return { school: JSON.parse(JSON.stringify(DEFAULT_SCHOOL)), students: [siswa] };
+function seedDB() {
+  /* Mulai dari nol: aplikasi terbuka tanpa siswa. Data siswa baru muncul
+     setelah guru menambah siswa sendiri atau mengunggah Excel. */
+  return { school: JSON.parse(JSON.stringify(DEFAULT_SCHOOL)), students: [] };
 }
 
 /* ------------------------------------------------------------------

@@ -101,6 +101,21 @@ function bukaRiwayat() {
   toast('Riwayat dipulihkan.', 'ok');
 }
 
+/* ---------------- mulai dari nol ----------------
+   Menghapus semua data yang tersimpan di browser ini: siswa, nilai,
+   capaian, riwayat otomatis, dan pengaturan sekolah. Setelah itu
+   aplikasi terbuka seperti pertama kali dipakai. */
+function kosongkanSemuaData() {
+  if (!confirm('Kosongkan SEMUA data di browser ini?\n\nSiswa, nilai, capaian, riwayat otomatis, dan pengaturan sekolah akan hilang. Tindakan ini tidak bisa dibatalkan.')) return;
+  if (!confirm('Yakin? Sebaiknya klik “Unduh cadangan (.json)” dulu kalau data masih dibutuhkan.')) return;
+  try {
+    Object.keys(localStorage)
+      .filter(k => k.indexOf('raporDigital.') === 0)
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+  location.reload();
+}
+
 /* ---------------- rekap & peringkat ---------------- */
 const SINGKAT_MAPEL = {
   pabp: 'Agama', ppkn: 'PKn', bindo: 'B. Indo', mat: 'Mat', ipa: 'IPA', ipas: 'IPAS',
@@ -3226,6 +3241,8 @@ function initEvents() {
   if (btnCsv) btnCsv.addEventListener('click', unduhRekapCsv);
   const btnRiwayat = $('#btnRiwayat');
   if (btnRiwayat) btnRiwayat.addEventListener('click', bukaRiwayat);
+  const btnKosongkan = $('#btnKosongkan');
+  if (btnKosongkan) btnKosongkan.addEventListener('click', kosongkanSemuaData);
 
   // cadangan
   $('#btnBackup').addEventListener('click', () => {
