@@ -1,5 +1,6 @@
 name: Ambil pustaka Excel
 
+# Berkas app.js, data.js, rapor.js, rapor.html, styles.css diambil dari production.
 on:
   push:
     branches: [main]
