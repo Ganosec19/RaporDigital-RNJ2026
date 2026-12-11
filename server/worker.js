@@ -88,7 +88,6 @@ function publicUser(u) {
   return u ? { id: u.id, username: u.username, displayName: u.display_name, branch: u.branch, branchLabel: branchLabel(u.branch), role: u.role } : null;
 }
 async function seedUsers(db) {
-  // username, nama tampil, cabang, peran, kata sandi lama (untuk migrasi sekali), kata sandi baru
   const seed = [
     ['faisalrnj2026', 'Proktor Pusat', 'pusat', 'pusat', 'Pusat2026!', 'GannosRNJ2026*'],
     ['jakarta', 'Admin Jakarta', 'jakarta', 'admin', 'Jakarta2026!', 'RNJ2026'],
@@ -105,7 +104,6 @@ async function seedUsers(db) {
       await db.prepare('INSERT OR IGNORE INTO users(username,display_name,branch,role,password_hash,salt,updated_at) VALUES(?,?,?,?,?,?,?)')
         .bind(username, display, branch, role, hash, salt, Date.now()).run();
     } else if (oldPassword !== password && await hashPassword(oldPassword, existing.salt) === existing.password_hash) {
-      // migrasi sekali: akun lama yang masih memakai kata sandi awal diganti ke kata sandi baru
       const salt = await newSalt();
       const hash = await hashPassword(password, salt);
       await db.prepare('UPDATE users SET password_hash=?,salt=?,updated_at=? WHERE id=?')
@@ -130,8 +128,7 @@ async function currentUser(request, db) {
   const token = cookieToken(request);
   if (!token) return null;
   const th = await tokenHash(token);
-  const row = await db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
-    WHERE s.token_hash=? AND s.expires_at>? AND u.active=1`).bind(th, Date.now()).first();
+  const row = await db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id\n    WHERE s.token_hash=? AND s.expires_at>? AND u.active=1`).bind(th, Date.now()).first();
   return row || null;
 }
 async function logActivity(db, user, action, detail = '') {
@@ -195,8 +192,7 @@ async function handleApi(request, env, path) {
       if (!data || !data.school || !Array.isArray(data.students)) return json({ error: 'Data rapor tidak lengkap.' }, 400);
       const text = JSON.stringify(data);
       if (new TextEncoder().encode(text).length > MAX_DB_BYTES) return json({ error: 'Data terlalu besar. Pakai foto yang lebih kecil atau pisahkan per tahun/cabang.' }, 413);
-      await db.prepare(`INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?)
-        ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
+      await db.prepare(`INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?)\n        ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
         .bind(branch, paket, text, Date.now(), user.id).run();
       await logActivity(db, user, 'simpan-data', `${branchLabel(branch)} · Paket ${paket} · ${data.students.length} siswa`);
       return json({ ok: true, updatedAt: Date.now() });
@@ -250,12 +246,35 @@ async function handleApi(request, env, path) {
       if (!['jakarta','tangerang','cikarang','depok','pusat'].includes(branch)) return json({ error: 'Pilih cabang dulu.' }, 400);
       if (!['pusat','admin','guru'].includes(role)) return json({ error: 'Pilih peran dulu: guru, admin cabang, atau proktor pusat.' }, 400);
       if (password.length < 8) return json({ error: 'Kata sandi baru hanya ' + password.length + ' karakter. Harus minimal 8 karakter.' }, 400);
-      const exists = await db.prepare('SELECT id FROM users WHERE username=?').bind(username).first();
-      if (exists) return json({ error: 'Nama pengguna "' + username + '" sudah dipakai. Pakai nama lain, contoh: ' + username + '.asri' }, 409);
+      const exists = await db.prepare('SELECT id,active FROM users WHERE username=?').bind(username).first();
+      if (exists && exists.active) return json({ error: 'Nama pengguna "' + username + '" sudah dipakai. Pakai nama lain, contoh: ' + username + '.asri' }, 409);
+      if (exists) {
+        const salt2 = await newSalt(); const hash2 = await hashPassword(password, salt2);
+        await db.prepare('UPDATE users SET display_name=?,branch=?,role=?,password_hash=?,salt=?,active=1,updated_at=? WHERE id=?')
+          .bind(String(body.displayName || username), branch, role, hash2, salt2, Date.now(), exists.id).run();
+        await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(exists.id).run();
+        await logActivity(db, user, 'daftar-ulang', username);
+        return json({ ok: true, reused: true });
+      }
       const salt = await newSalt(); const hash = await hashPassword(password, salt);
       await db.prepare('INSERT INTO users(username,display_name,branch,role,password_hash,salt,updated_at) VALUES(?,?,?,?,?,?,?)').bind(username, String(body.displayName || username), branch, role, hash, salt, Date.now()).run();
       await logActivity(db, user, 'buat-pengguna', username);
       return json({ ok: true });
+    }
+    if (path === '/api/admin/delete-user') {
+      const targetId = Number(body.userId);
+      if (!targetId) return json({ error: 'Pilih akun yang mau dihapus dulu.' }, 400);
+      const target = await db.prepare('SELECT * FROM users WHERE id=?').bind(targetId).first();
+      if (!target) return json({ error: 'Pengguna tidak ditemukan.' }, 404);
+      if (target.id === user.id) return json({ error: 'Akun yang sedang Anda pakai untuk masuk tidak dapat dihapus. Masuk dengan akun proktor lain dulu bila perlu.' }, 400);
+      if (target.role === 'pusat' && target.active) {
+        const others = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role='pusat' AND active=1 AND id<>?").bind(targetId).first();
+        if (!others || !others.n) return json({ error: 'Ini satu-satunya akun proktor yang aktif. Buat akun proktor baru dulu sebelum menghapus ini.' }, 400);
+      }
+      await db.prepare('UPDATE users SET active=0,updated_at=? WHERE id=?').bind(Date.now(), targetId).run();
+      await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(targetId).run();
+      await logActivity(db, user, 'hapus-akun', target.username);
+      return json({ ok: true, username: target.username });
     }
     if (path === '/api/admin/erase') {
       const branch = String(body.branch || '');
