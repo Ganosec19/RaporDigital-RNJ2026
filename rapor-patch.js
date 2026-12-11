@@ -1,4 +1,9 @@
-/* ==== Excel baru: 1 siswa = 1 baris pada Daftar Nilai, tiap mapel kolom semester 1-6, warna beda per mapel. Muat file ini SETELAH app.js. ==== */
+/* ==== Excel baru: 1 siswa = 1 baris pada Daftar Nilai, tiap mapel kolom semester 1-6, warna beda per mapel. Muat file ini SETELAH app.js. ====
+   Draf yang diunduh selalu KOSONG (hanya kerangka): tidak ada nama siswa,
+   tidak ada nilai, tidak ada capaian dari data lama. Data lama di aplikasi
+   tetap ada dan tidak berubah; draf kosong ini yang diisi guru lalu
+   diunggah kembali. 400 baris kosong disiapkan sebagai kerangka (guru
+   menghapus baris yang tidak dipakai, atau menambah baris bila perlu). ==== */
 function kolomIdxXlsx(ab) {
   let n = 0;
   for (let i = 0; i < ab.length; i++) n = n * 26 + (ab.charCodeAt(i) - 64);
@@ -181,6 +186,31 @@ function warnaiTabNilai(bytes, mapel, jmlSem, namaSheet) {
 
 
 const __unduhLama = unduhDraft;
+const JUMLAH_BARIS_DRAF = 400;
+function kosongkanSemuaTab(wb) {
+  {
+    const namaTab = wb.SheetNames.slice();
+    namaTab.forEach(nama => {
+      if (nama === SHEET.petunjuk) return;
+      const ws = wb.Sheets[nama];
+      if (!ws) return;
+      let ref = ws['!ref'] || '';
+      let s, e;
+      try { const r = XLSX.utils.decode_range(ref); s = r.s; e = r.e; }
+      catch (err) { s = { r: 0, c: 0 }; e = { r: 3, c: 1 }; }
+      if (!e || e.r < 3) { e = { r: Math.max(3, (e && e.r) || 3), c: Math.max((e && e.c) || 1, 1) }; }
+      const mulaiHapus = (nama === SHEET.siswa) ? 4 : (nama === SHEET.capaian) ? 3 : (nama === SHEET.kkm) ? 2 : 7;
+      for (let R = s.r; R <= e.r; R++) {
+        for (let C = s.c; C <= e.c; C++) {
+          if (R < mulaiHapus) continue;
+          const addr = XLSX.utils.encode_cell({ r: R, c: C });
+          delete ws[addr];
+        }
+      }
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: s.r, c: s.c }, e: { r: Math.max(e.r, mulaiHapus + JUMLAH_BARIS_DRAF), c: e.c } });
+    });
+  }
+}
 const __unduhBaru = function unduhDraft() {
   if (!xlsxSiap()) { toast('Pustaka Excel belum termuat. Muat ulang halaman lalu coba lagi.', 'err'); return; }
   const paket = paketAktifApp();
@@ -193,14 +223,15 @@ const __unduhBaru = function unduhDraft() {
   try { __unduhLama(); } finally { XLSX.writeFile = writeFileAsli; }
   if (!wbTertangkap) return;
   const wb = wbTertangkap;
+  kosongkanSemuaTab(wb);
   const thNil = tahun;
   const lebarNil = 6 + mapel.length * jmlSemNil;
   const barisKosongNil = () => new Array(lebarNil).fill('');
   const nRows = [['DAFTAR NILAI — ' + (PAKET_LABEL[paket] || paket)],
     ['Tahun awal draf', thNil, '', '', '', 'Jumlah semester', jmlSemNil],
-    ['Satu siswa satu baris. Tiap mata pelajaran punya kolom semester 1 sampai ' + jmlSemNil + ', dan warnanya berbeda untuk tiap mata pelajaran. Isi angka 0-100 pada semester yang ada. Tahun pelajaran dan kelas naik otomatis tiap 2 semester.']];
+    ['Draf kosong: isi sendiri. Satu siswa satu baris. Tiap mata pelajaran punya kolom semester 1 sampai ' + jmlSemNil + ', dan warnanya berbeda untuk tiap mata pelajaran. Isi angka 0-100 pada semester yang ada. Tahun pelajaran dan kelas naik otomatis tiap 2 semester.']];
   nRows[3] = barisKosongNil(); nRows[4] = barisKosongNil(); nRows[5] = barisKosongNil();
-  const hNil = ['No', 'NISN', 'NIPD', 'Nama', 'Kelas Awal', 'Tahun Awal'];
+  const hNil = ['No', 'NISN', 'NIPD', 'Nama', 'Kelas', 'Tahun Awal'];
   const mergesNil = [];
   mapel.forEach((m, bi) => {
     const mulai = 6 + bi * jmlSemNil;
@@ -214,23 +245,21 @@ const __unduhBaru = function unduhDraft() {
   });
   nRows[6] = hNil;
   let noNil = 1;
-  DB.students.forEach(st => {
-    const plan = rencanaSemester(st, '', jmlSemNil);
-    const kelasAwalS = (plan[0] && plan[0].kelas) || kelasSiswa(st);
-    const row = [noNil++, st.nisn || '', st.nipd || '', st.nama || '', kelasAwalS, plan[0] ? plan[0].tahun : thNil];
-    mapel.forEach(m => { plan.forEach(p => { const r = recDari(st, p.tahun, p.semester); row.push(r && r.nilai[m.key] != null ? r.nilai[m.key] : ''); }); });
-    nRows.push(row);
-  });
-  for (let i = 0; i < 5; i++) { const kosong = [noNil++, '', '', '', '', thNil]; for (let j = 0; j < mapel.length * jmlSemNil; j++) kosong.push(''); nRows.push(kosong); }
+  for (let q = 0; q < JUMLAH_BARIS_DRAF; q++) { const kosong = [noNil++, '', '', '', '', thNil]; for (let k = 0; k < mapel.length * jmlSemNil; k++) kosong.push(''); nRows.push(kosong); }
   const nCols = [{ wch: 5 }, { wch: 15 }, { wch: 13 }, { wch: 50 }, { wch: 8 }, { wch: 13 }];
-  for (let j = 0; j < mapel.length * jmlSemNil; j++) nCols.push({ wch: 6 });
+  for (let k = 0; k < mapel.length * jmlSemNil; k++) nCols.push({ wch: 6 });
   const wsNilai = XLSX.utils.aoa_to_sheet(nRows);
   wsNilai['!cols'] = nCols;
   wsNilai['!autofilter'] = { ref: 'A7:' + XLSX.utils.encode_col(hNil.length - 1) + nRows.length };
   if (mergesNil.length) wsNilai['!merges'] = mergesNil;
-  const tautanNilai = DB.students.map((st, i) => ({ r: 8 + i, i, st, kolom: TAUTAN_NILAI6 }));
-  for (let i = 0; i < 5; i++) tautanNilai.push({ r: 8 + DB.students.length + i, i: DB.students.length + i, kolom: TAUTAN_NILAI6 });
-  tautkanSiswa(wsNilai, tautanNilai);
+  for (let q = 0; q < JUMLAH_BARIS_DRAF; q++) {
+    const r = 8 + q;
+    const i = q;
+    const src = 5 + i;
+    ['B','C','D','E'].forEach(kol => {
+      wsNilai[kol + r] = { t: 's', f: "'Data Siswa'!" + kol + src, v: '' };
+    });
+  }
   const idxLama = wb.SheetNames.indexOf(SHEET.nilai);
   if (idxLama >= 0) wb.SheetNames.splice(idxLama, 1);
   wb.Sheets[SHEET.nilai] = wsNilai;
@@ -242,7 +271,7 @@ const __unduhBaru = function unduhDraft() {
     const aEl = document.createElement('a');
     aEl.href = URL.createObjectURL(blobX); aEl.download = namaBerkas; aEl.click(); URL.revokeObjectURL(aEl.href);
   } catch (e) { XLSX.writeFile(wb, namaBerkas); }
-  toast('Draft Excel diunduh: Data Siswa, Daftar Nilai (1 siswa 1 baris), Nilai ' + jmlSemNil + ' Semester, Capaian, dan KKM.', 'ok');
+  toast('Draf kosong diunduh: Data Siswa, Daftar Nilai (1 siswa 1 baris), Nilai ' + jmlSemNil + ' Semester, Capaian, dan KKM sudah kosong dan siap diisi sendiri.', 'ok');
 };
 window.unduhDraft = __unduhBaru;
 const __imporNilaiLama = imporNilaiSheet;
@@ -330,7 +359,7 @@ window.imporNilaiSheet = __imporBaru;
     if (!ada('printSiswaCari')) {
       var wrap = cari('printSiswaWrap');
       if (wrap) {
-        wrap.innerHTML = '<div class="row" style="margin-bottom:6px"><input id="printSiswaCari" placeholder="Cari nama / NISN\u2026" style="flex:1 1 100%;min-width:0"><button class="btn btn-sm" id="btnSiswaSemua" type="button">Pilih semua</button><button class="btn btn-sm" id="btnSiswaKosong" type="button">Kosongkan</button></div><div class="semester-pick pick-scroll" id="printSiswaList"></div><div class="hint" id="printSiswaInfo" style="margin:6px 0 0;font-size:11.5px"></div>';
+        wrap.innerHTML = '<div class="row" style="margin-bottom:6px"><input id="printSiswaCari" placeholder="Cari nama / NISN…" style="flex:1 1 100%;min-width:0"><button class="btn btn-sm" id="btnSiswaSemua" type="button">Pilih semua</button><button class="btn btn-sm" id="btnSiswaKosong" type="button">Kosongkan</button></div><div class="semester-pick pick-scroll" id="printSiswaList"></div><div class="hint" id="printSiswaInfo" style="margin:6px 0 0;font-size:11.5px"></div>';
       }
       if (!ada('printKelasWrap')) {
         var sesudah = wrap ? wrap.parentNode : null;
