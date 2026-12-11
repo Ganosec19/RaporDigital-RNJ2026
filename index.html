@@ -25,7 +25,6 @@
     color: var(--putih); background: #0b254f;
     font-size: 15px; -webkit-font-smoothing: antialiased; position: relative; overflow-x: hidden;
   }
-  /* latar berlapis */
   body::before {
     content: ""; position: fixed; inset: 0; z-index: -2;
     background:
@@ -43,10 +42,7 @@
     mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 78%);
     -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 30%, transparent 78%);
   }
-
   .kerangka { max-width: 1180px; margin: 0 auto; padding: 0 26px; }
-
-  /* ---------- kepala ---------- */
   header.bilah {
     border-bottom: 1px solid rgba(229, 192, 123, .16);
     backdrop-filter: blur(6px);
@@ -85,8 +81,6 @@
     display: inline-block; margin-top: 3px; font-size: 9.5px; letter-spacing: .16em;
     text-transform: uppercase; color: #93b4e0;
   }
-
-  /* ---------- panggung utama ---------- */
   .panggung {
     display: grid; grid-template-columns: minmax(0, 1.15fr) 400px; gap: 54px;
     align-items: center; padding: 40px 0 42px; min-height: calc(100vh - 250px); position: relative;
@@ -119,8 +113,6 @@
     border: 1px solid var(--garis); background: rgba(229, 192, 123, .1);
     display: grid; place-items: center; color: var(--emas); font-size: 11px; font-weight: 700;
   }
-
-  /* ---------- kartu masuk ---------- */
   .kartu-masuk {
     position: relative; border-radius: 18px; padding: 2px;
     background: linear-gradient(160deg, rgba(229, 192, 123, .55), rgba(229, 192, 123, .06) 42%, rgba(120, 160, 220, .18));
@@ -165,8 +157,6 @@
     font-size: 11.5px; color: #93a8c7; line-height: 1.7;
   }
   .kartu-masuk .bantuan b { color: var(--emas-muda); font-weight: 600; }
-
-  /* ---------- setelah masuk ---------- */
   #viewPortal { padding-top: 42px; padding-bottom: 20px; }
   .sapaan-atas { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; }
   .sapaan-atas .nm { font-family: var(--serif); font-size: 22px; color: var(--emas-muda); }
@@ -181,7 +171,6 @@
   .judul-bagian h2 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0; }
   .judul-bagian span { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--emas); }
   .sub-bagian { color: var(--redup); font-size: 13px; margin: 0 0 26px; max-width: 620px; line-height: 1.7; }
-
   .kisi { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .kartu-paket {
     position: relative; display: block; text-decoration: none; color: inherit; border-radius: 16px; padding: 2px;
@@ -211,14 +200,12 @@
   }
   .kartu-paket .buka span { transition: transform .18s; }
   .kartu-paket:hover .buka span { transform: translateX(4px); }
-
   .catatan-bawah {
     margin-top: 24px; border: 1px solid rgba(159, 178, 207, .16); border-radius: 14px;
     background: rgba(14, 42, 86, .58); padding: 16px 18px; font-size: 12.5px; color: #aebfd8; line-height: 1.8;
   }
   .catatan-bawah b { color: var(--emas-muda); font-weight: 600; }
   .catatan-bawah .kop { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--emas); margin-bottom: 6px; }
-
   footer.kaki {
     margin-top: 46px; border-top: 1px solid rgba(229, 192, 123, .16); padding: 22px 0 34px;
     font-size: 11.5px; color: #a4bcdd; line-height: 1.9; text-align: center;
@@ -241,8 +228,6 @@
     width: 54px; height: 1px; margin: 10px auto;
     background: linear-gradient(90deg, transparent, var(--emas), transparent);
   }
-
-  /* ---------- watermark logo sekolah (pecahan menyatu) ---------- */
   .airmark {
     position: fixed; top: 50%; left: 50%; width: min(68vh, 620px, 92vw); aspect-ratio: 1;
     transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
@@ -269,12 +254,10 @@
     .airmark .pecahan { animation: none; opacity: 1; }
     .airmark.utuh { animation: none; }
   }
-
   .muncul { animation: naik .7s cubic-bezier(.2, .7, .3, 1) both; }
   .muncul-2 { animation-delay: .12s; }
   .muncul-3 { animation-delay: .22s; }
   @keyframes naik { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-
   @media (max-width: 940px) {
     .panggung { grid-template-columns: 1fr; gap: 32px; padding: 40px 0 34px; }
     .sapaan-utama h1 { font-size: 33px; }
@@ -294,7 +277,6 @@
 <body>
   <div class="airmark" id="airmark" aria-hidden="true"></div>
   <script>
-    /* Logo sekolah dari menu Desain dipakai di emblem; watermark tetap gambar Gannos. */
     (function () {
       var src = '';
       try {
@@ -311,7 +293,6 @@
       if (img) { img.removeAttribute('onerror'); img.src = src; }
     })();
   </script>
-
   <header class="bilah">
     <div class="kerangka bilah-isi">
       <div class="emblem" id="emblem">
@@ -330,8 +311,6 @@
       </div>
     </div>
   </header>
-
-  <!-- ============ MASUK ============ -->
   <main class="kerangka" id="viewLogin">
     <section class="panggung">
       <div class="sapaan-utama muncul">
@@ -348,15 +327,14 @@
           <div class="butir"><span class="tanda">3</span><div><b>Hasil konsisten</b> — identitas sekolah, logo, dan tanda tangan cukup diatur sekali untuk seluruh rapor.</div></div>
         </div>
       </div>
-
       <div class="kartu-masuk muncul muncul-2">
         <div class="dalam">
-          <h2>Masuk Operator</h2>
-          <p class="ket">Silakan masuk untuk membuka aplikasi rapor.</p>
+          <h2>Masuk</h2>
+          <p class="ket">Masuk dengan akun cabang Anda. Data tersimpan di server dan terpisah per cabang.</p>
           <form id="formLogin" autocomplete="off">
             <div class="baris">
               <label for="user">Nama Pengguna</label>
-              <input id="user" name="user" placeholder="operator" required>
+              <input id="user" name="user" placeholder="Nama pengguna Anda" required>
             </div>
             <div class="baris">
               <label for="sandi">Kata Sandi</label>
@@ -366,28 +344,23 @@
             <div class="pesan" id="pesan"></div>
           </form>
           <div class="bantuan">
-            Akun bawaan: <b>operator</b> / <b>pkbm2026</b>. Kata sandi diperiksa di dalam
-            aplikasi ini, bukan di server.
+            Masuk dengan akun yang diberikan kepada Anda.
           </div>
           <div class="oleh-kartu">Dipersembahkan oleh <b>Gannos Digital Indonesia</b></div>
         </div>
       </div>
     </section>
   </main>
-
-  <!-- ============ SETELAH MASUK ============ -->
   <main class="kerangka" id="viewPortal" hidden>
     <div class="sapaan-atas">
       <div class="nm">Selamat bertugas, <b id="who">operator</b>.</div>
       <button class="keluar" id="btnKeluar" type="button">Keluar</button>
     </div>
-
     <div class="judul-bagian">
       <h2>Aplikasi Rapor</h2>
       <span>Pilih Program</span>
     </div>
     <p class="sub-bagian">Setiap program memiliki data tersendiri, sehingga nilai Paket A tidak tercampur dengan Paket B maupun Paket C.</p>
-
     <div class="kisi">
       <a class="kartu-paket" href="rapor.html?paket=A">
         <div class="dalam">
@@ -403,7 +376,6 @@
           <div class="buka">Buka aplikasi <span>→</span></div>
         </div>
       </a>
-
       <a class="kartu-paket" href="rapor.html?paket=B">
         <div class="dalam">
           <div class="atas">
@@ -418,7 +390,6 @@
           <div class="buka">Buka aplikasi <span>→</span></div>
         </div>
       </a>
-
       <a class="kartu-paket" href="rapor.html?paket=C-IPA">
         <div class="dalam">
           <div class="atas">
@@ -433,7 +404,6 @@
           <div class="buka">Buka aplikasi <span>→</span></div>
         </div>
       </a>
-
       <a class="kartu-paket" href="rapor.html?paket=C-IPS">
         <div class="dalam">
           <div class="atas">
@@ -449,15 +419,12 @@
         </div>
       </a>
     </div>
-
     <div class="catatan-bawah">
       <div class="kop">Penyimpanan Data</div>
-      Data sekolah, peserta didik, dan nilai tersimpan di browser komputer yang dipakai mengisi.
-      Untuk melanjutkan di komputer lain, gunakan <b>Unduh cadangan (.json)</b> di dalam aplikasi,
-      lalu <b>Muat cadangan</b> di komputer tujuan.
+      Data sekolah, peserta didik, dan nilai tersimpan di <b>server</b> dan terpisah per cabang.
+      Untuk keamanan, proktor tetap dapat mengunduh <b>cadangan (.json)</b> berisi seluruh data, termasuk foto, logo, tanda tangan, dan stempel.
     </div>
   </main>
-
   <footer class="kaki">
     <div class="nm">PKBM Ristek Nusantara Jaya</div>
     <div class="garis-emas"></div>
@@ -470,9 +437,7 @@
       </div>
     </div>
   </footer>
-
 <script>
-  /* Watermark logo sekolah: potongan logo berhamburan lalu menyatu */
   (function () {
     var box = document.getElementById('airmark');
     if (!box) return;
@@ -496,40 +461,45 @@
     }
     if (!gelap) setTimeout(function () { box.classList.add('utuh'); }, 2000);
   })();
-
-  var AKUN = { user: 'operator', sandi: 'pkbm2026' };
-
+  var AKUN_SAYA = null;
+  async function api(path, options) {
+    var r = await fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'content-type': 'application/json' } }, options || {}));
+    var d = await r.json().catch(function(){ return {}; });
+    if (!r.ok) throw new Error(d.error || 'Server belum dapat dihubungi.');
+    return d;
+  }
   function tampilkan(masuk) {
     document.getElementById('viewLogin').hidden = masuk;
     document.getElementById('viewPortal').hidden = !masuk;
-    if (masuk) document.getElementById('who').textContent = sessionStorage.getItem('raporUser') || 'operator';
+    if (masuk) {
+      var label = AKUN_SAYA ? (AKUN_SAYA.displayName + ' · ' + AKUN_SAYA.branchLabel) : (sessionStorage.getItem('raporUser') || 'operator');
+      document.getElementById('who').textContent = label;
+    }
   }
-
-  document.getElementById('formLogin').addEventListener('submit', function (e) {
+  document.getElementById('formLogin').addEventListener('submit', async function (e) {
     e.preventDefault();
     var u = document.getElementById('user').value.trim();
     var p = document.getElementById('sandi').value;
     var pesan = document.getElementById('pesan');
-    if (u.toLowerCase() === AKUN.user && p === AKUN.sandi) {
-      sessionStorage.setItem('raporLogged', '1');
-      sessionStorage.setItem('raporUser', AKUN.user);
-      pesan.className = 'pesan';
-      tampilkan(true);
-    } else {
-      pesan.className = 'pesan tampil';
-      pesan.textContent = 'Nama pengguna atau kata sandi belum sesuai. Silakan periksa kembali.';
+    try {
+      var d = await api('/api/login', { method:'POST', body: JSON.stringify({ username:u, password:p }) });
+      AKUN_SAYA = d.user;
+      sessionStorage.setItem('raporLogged','1'); sessionStorage.setItem('raporUser', d.user.username);
+      sessionStorage.setItem('raporBranch', d.user.branch); sessionStorage.setItem('raporRole', d.user.role); sessionStorage.setItem('raporDisplayName', d.user.displayName);
+      pesan.className = 'pesan'; tampilkan(true);
+    } catch(err) {
+      pesan.className = 'pesan tampil'; pesan.textContent = err.message || 'Nama pengguna atau kata sandi belum sesuai.';
     }
   });
-
-  document.getElementById('btnKeluar').addEventListener('click', function () {
-    sessionStorage.removeItem('raporLogged');
-    sessionStorage.removeItem('raporUser');
-    document.getElementById('sandi').value = '';
-    document.getElementById('pesan').className = 'pesan';
-    tampilkan(false);
+  document.getElementById('btnKeluar').addEventListener('click', async function () {
+    try { await fetch('/api/logout', { method:'POST', credentials:'same-origin' }); } catch(e) {}
+    sessionStorage.removeItem('raporLogged'); sessionStorage.removeItem('raporUser'); sessionStorage.removeItem('raporBranch'); sessionStorage.removeItem('raporRole'); sessionStorage.removeItem('raporDisplayName');
+    document.getElementById('sandi').value = ''; document.getElementById('pesan').className = 'pesan'; AKUN_SAYA = null; tampilkan(false);
   });
-
-  tampilkan(sessionStorage.getItem('raporLogged') === '1');
+  (async function(){
+    try { var d = await api('/api/me'); AKUN_SAYA = d.user; sessionStorage.setItem('raporLogged','1'); sessionStorage.setItem('raporUser', d.user.username); sessionStorage.setItem('raporBranch', d.user.branch); sessionStorage.setItem('raporRole', d.user.role); sessionStorage.setItem('raporDisplayName', d.user.displayName); tampilkan(true);
+    } catch(e) { tampilkan(false); }
+  })();
 </script>
 </body>
 </html>
