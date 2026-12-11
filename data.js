@@ -57,7 +57,7 @@ const PAKET = {
     kkm: 72,
     umum: [
       ['pabp', 'Pendidikan Agama dan Budi Pekerti'],
-      ['ppkn', 'Pendidikan Kewarganegaraan'],
+      ['ppkn', 'Pendidikan Pancasila dan Kewarganegaraan'],
       ['bindo', 'Bahasa Indonesia'],
       ['mat', 'Matematika'],
       ['sejarah', 'Sejarah Indonesia'],
@@ -73,9 +73,9 @@ const PAKET = {
       ],
     },
     khusus: [
-      ['mancakrida', 'Public Speaking (Pemberdayaan)'],
-      ['wajib', 'Keterampilan Wajib (SBK, PJOK, Prakarya & Kewirausahaan)'],
-      ['ketpilihan', 'Teknologi Informasi dan Komunikasi'],
+      ['mancakrida', 'Mancakrida & Kunjungan Museum (Outbond-Outing Class)'],
+      ['wajib', 'Keterampilan Wajib ( SBK, PJOK, Prakarya & Kewirausahaan)'],
+      ['ketpilihan', 'Keterampilan Pilihan ( Olah kata (Word Processing), TIK)'],
     ],
   },
 
@@ -278,7 +278,7 @@ const CAPAIAN_CIPS = {
     "10|Genap": "Peserta didik mampu menjelaskan perkembangan kerajaan-kerajaan Hindu-Buddha dan Islam di Indonesia serta pengaruhnya terhadap kehidupan sosial budaya. Menunjukkan kemampuan menganalisis keberlanjutan dan perubahan dalam sejarah Indonesia.",
     "11|Ganjil": "Peserta didik dapat memahami proses masuk dan berkembangnya kolonialisme dan imperialisme Barat di Indonesia. Mampu menganalisis perlawanan rakyat Indonesia terhadap penjajahan.",
     "11|Genap": "Peserta didik mampu menjelaskan perjuangan nasional menuju kemerdekaan serta peran tokoh-tokoh nasional. Menunjukkan pemahaman terhadap dinamika perjuangan bangsa dalam mencapai dan mempertahankan kemerdekaan.",
-    "12|Ganjil": "Peserta didik mampu menjelaskan perjuangan nasional menuju kemerdekaan serta peran tokoh-tokoh nasional. Menunjukkan pemahaman terhadap dinamika perjuangan bangsa dalam mencapai dan mempertahankan kemerdekaan.",
+    "12|Ganjil": "Peserta didik memahami masa awal kemerdekaan hingga era Orde Baru. Mampu menganalisis tantangan dan dinamika kehidupan sosial-politik dan ekonomi Indonesia setelah merdeka.",
     "12|Genap": "",
   },
   sosiologi: {
@@ -298,7 +298,7 @@ const CAPAIAN_CIPS = {
     "12|Genap": "",
   },
   mancakrida: {
-    "10|Ganjil": "Peserta didik mampu menyusun dan menyampaikan materi pidato, presentasi, atau opini runtut, logis, dan sesuai dengan tujuan komunikasi.",
+    "10|Ganjil": "Peserta didik mampu menyusun dan menyampaikan materi pidato, presentasi, atau opini secara runtut, logis, dan sesuai dengan tujuan komunikasi.",
     "10|Genap": "Peserta didik menunjukkan penguasaan teknik berbicara yang sangat baik, termasuk intonasi, artikulasi, volume suara, serta penggunaan jeda secara efektif.",
     "11|Ganjil": "Peserta didik menunjukkan rasa percaya diri yang tinggi saat berbicara di depan umum, serta mampu mengatasi rasa gugup dengan baik.",
     "11|Genap": "Peserta didik mampu menggunakan bahasa tubuh, ekspresi wajah, dan gerakan tangan secara tepat dan mendukung penyampaian pesan.",
@@ -317,18 +317,16 @@ const CAPAIAN_CIPS = {
     "10|Ganjil": "Peserta didik mampu mengoperasikan perangkat teknologi informasi dengan sangat baik, termasuk penggunaan perangkat lunak dasar dan aplikasi produktivitas.",
     "10|Genap": "Peserta didik menunjukkan kemampuan membuat dan mengelola dokumen digital secara rapi dan sistematis sesuai dengan standar yang berlaku.",
     "11|Ganjil": "Peserta didik mampu memanfaatkan teknologi informasi untuk mencari, mengolah, dan menyajikan informasi secara efektif dan efisien.",
-    "11|Genap": "Peserta didik mampu bekerja secara mandiri maupun kolaboratif dalam proyek berbasis teknologi informasi dengan hasil yang memuaskan.",
+    "11|Genap": "Peserta didik memahami konsep dasar keamanan data dan etika digital, serta menerapkannya secara konsisten dalam kegiatan penggunaan teknologi.",
+    "12|Ganjil": "Peserta didik mampu bekerja secara mandiri maupun kolaboratif dalam proyek berbasis teknologi informasi dengan hasil yang memuaskan.",
     "12|Genap": "",
   },
 };
 
 /* Capaian bawaan untuk satu mapel, kelas, dan semester.
-   Untuk Paket C (IPS dan IPA) mapel bersama memakai teks yang sama.
-   Mapel pilihan IPA tidak ada di daftar ini, jadi tetap kosong
-   sampai guru mengisinya. */
+   Hanya untuk paket C-IPS; paket lain mengembalikan teks kosong. */
 function capaianBawaan(paket, key, kelas, semester) {
-  if (paket !== 'C-IPS' && paket !== 'C-IPA') return '';
-  if (!CAPAIAN_CIPS[key]) return '';
+  if (paket !== 'C-IPS' || !CAPAIAN_CIPS[key]) return '';
   const n = nomorKelas(kelas);
   const sm = /genap/i.test(String(semester || '')) ? 'Genap'
     : (/ganjil/i.test(String(semester || '')) ? 'Ganjil' : '');
@@ -390,23 +388,13 @@ function predikat(nilai, school) {
   const a = Number(school.predikatA) || 80;
   const b = Number(school.predikatB) || 70;
   const c = Number(school.predikatC) || 60;
-  if (n >= a) return '';
-  return 'Peserta didik mampu mengoperasikan perangkat teknologi informasi dengan sangat baik, termasuk penggunaan perangkat lunak dasar dan aplikasi produktivitas.';
-}
-
-function predikat(nilai, school) {
-  const n = Number(nilai);
-  if (nilai === '' || nilai == null || isNaN(n)) return '';
-  const a = Number(school.predikatA) || 80;
-  const b = Number(school.predikatB) || 70;
-  const c = Number(school.predikatC) || 60;
   if (n >= a) return 'A';
   if (n >= b) return 'B';
   if (n >= c) return 'C';
   return 'D';
 }
 
-const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Julai', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
 function tanggalIndo(iso) {
   if (!iso) return '';
