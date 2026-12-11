@@ -274,8 +274,8 @@ Nama Ibu : ..."></textarea>
 
         <h4 style="margin:16px 0 6px;font-size:13.5px">Isi capaian untuk satu siswa (opsional)</h4>
         <p class="hint" style="margin:0 0 8px">Ketik langsung di kolom Capaian pada tabel langkah 3 untuk siswa yang sedang dipilih. Bagian ini untuk mengisi banyak mapel sekaligus: tempel dua kolom dari Excel (nama mapel, lalu teks capaian). Isian di sini hanya berlaku untuk siswa itu.</p>
-        <textarea id="pasteCapaian" class="short" placeholder="Pendidikan Agama dan Budi Pekerti\tMampu beribadah dengan lebih mandiri...
-Bahasa Indonesia\tPeserta didik mampu menulis paragraf dengan struktur jelas..."></textarea>
+        <textarea id="pasteCapaian" class="short" placeholder="Pendidikan Agama dan Budi Pekerti	Mampu beribadah dengan lebih mandiri...
+Bahasa Indonesia	Peserta didik mampu menulis paragraf dengan struktur jelas..."></textarea>
         <div class="row" style="margin-top:8px">
           <button class="btn btn-primary btn-sm" id="btnApplyCapaian">Terapkan Capaian</button>
         </div>
@@ -329,7 +329,7 @@ Bahasa Indonesia\tPeserta didik mampu menulis paragraf dengan struktur jelas..."
           <li><b>Unduh draft Excel.</b> Pilih jumlah semester di bawah.</li>
           <li><b>Isi di Excel.</b> Nama siswa cukup di tab Data Siswa. Tab lain mengikuti.</li>
           <li><b>Simpan file</b>, lalu klik <b>Unggah kembali Excel</b>.</li>
-          <li><b>Periksa pratinjau</b> di kanan. Bila ada yang salah, periksa diri.</li>
+          <li><b>Periksa pratinjau</b> di kanan. Bila ada yang salah, perbaiki di sini.</li>
         </ol>
       </div>
     </section>
@@ -359,7 +359,11 @@ Bahasa Indonesia\tPeserta didik mampu menulis paragraf dengan struktur jelas..."
         <button class="btn btn-sm btn-danger" id="btnHapusWm">Hapus</button>
         <div class="field" style="margin-top:12px">
           <label>Ukuran watermark</label>
-          <div class="range-row"><input type="range" id="logoTinggi" min="10" max="45" step="1"><output id="logoTinggiOut"></output></div>
+          <div class="range-row"><input type="range" id="wmSize" min="40" max="190" step="5"><output id="wmSizeOut"></output></div>
+        </div>
+        <div class="field">
+          <label>Kepekatan (opacity)</label>
+          <div class="range-row"><input type="range" id="wmOpacity" min="2" max="40" step="1"><output id="wmOpacityOut"></output></div>
         </div>
       </div>
     </section>
@@ -379,8 +383,17 @@ Bahasa Indonesia\tPeserta didik mampu menulis paragraf dengan struktur jelas..."
           </select>
         </div>
         <div class="field" id="printSiswaWrap" hidden>
+          <div class="row" style="margin-bottom:6px">
+            <input id="printSiswaCari" placeholder="Cari nama / NISN…" style="flex:1 1 100%;min-width:0">
+            <button class="btn btn-sm" id="btnSiswaSemua" type="button">Pilih semua</button>
+            <button class="btn btn-sm" id="btnSiswaKosong" type="button">Kosongkan</button>
+          </div>
+          <div class="semester-pick pick-scroll" id="printSiswaList"></div>
+          <div class="hint" id="printSiswaInfo" style="margin:6px 0 0;font-size:11.5px"></div>
+        </div>
+        <div class="field" id="printKelasWrap" hidden>
           <label>Kelas</label>
-          <select id="printKelas"><option value="">Semua kelas</option></select>
+          <select id="printKelas"></select>
         </div>
         <div class="field">
           <label>Semester yang dicetak</label>
@@ -440,7 +453,7 @@ Bahasa Indonesia\tPeserta didik mampu menulis paragraf dengan struktur jelas..."
         </div>
         <div class="row" style="margin-top:10px">
           <button class="btn btn-sm" id="btnRekapCsv">Unduh rekap (.csv)</button>
-          <span class="hint" id="btnRekapCsv" style="margin:0"></span>
+          <span class="hint" id="rekapInfo" style="margin:0"></span>
         </div>
       </div>
       <div class="card">
@@ -488,7 +501,7 @@ Nama Ibu : ..."></textarea>
       <select id="previewStudent" title="Pilih siswa"></select>
       <select id="previewRecord" title="Pilih semester"></select>
       <span class="spacer"></span>
-      <button class="btn btn-primary btn-sm" id="btnPrintBar">Cetak / Simpan PDF</button>
+      <button class="btn btn-primary btn-sm" id="btnPrintBar">Cetak / PDF</button>
     </div>
     <div class="stage-wrap" id="stageWrap"><div class="stage" id="stage"></div></div>
   </section>
@@ -499,7 +512,7 @@ Nama Ibu : ..."></textarea>
 
 <script src="vendor/xlsx.full.min.js"></script>
 <script>
-/* Cadangan: bila berkas pustaka Excel di atas gagal dimuat (404/jaringan revealed),
+/* Cadangan: bila berkas pustaka Excel di atas gagal dimuat (404/jaringan),
    pustaka diambil dari server cadangan supaya tombol Excel tetap berfungsi. */
 if (typeof XLSX === 'undefined') {
   document.write('<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"><\/script>');
@@ -508,6 +521,5 @@ if (typeof XLSX === 'undefined') {
 <script src="data.js?v=80"></script>
 <script src="rapor.js?v=80"></script>
 <script src="app.js?v=80"></script>
-<script src="rapor-patch.js?v=2"></script>
 </body>
 </html>
