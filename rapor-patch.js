@@ -299,3 +299,59 @@ window.imporNilaiSheet = __imporBaru;
     setTimeout(function () { clearInterval(__cek); }, 20000);
   }
 })();
+
+/* Perbaiki halaman: kembalikan kotak yang hilang sesudah unggahan halaman yang salah.
+   Semua kotak ini dipakai app.js lama. Fungsi ini hanya menambah kotak yang belum ada. */
+(function () {
+  var d = document;
+  function ada(id) { return !!d.getElementById(id); }
+  function cari(id) { return d.getElementById(id); }
+  function buatDiv(id, cls, parent) {
+    var el = d.createElement('div');
+    el.id = id; el.className = cls || 'field'; el.hidden = true;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function perbaiki() {
+    if (!ada('wmSize')) {
+      var prev = cari('wmPreview');
+      var kartu = prev ? prev.parentNode : null;
+      if (kartu) {
+        var ukuranBaris = kartu.querySelector('.range-row');
+        var lapangan = ukuranBaris ? ukuranBaris.parentNode : null;
+        if (lapangan) {
+          lapangan.innerHTML = '<label>Ukuran watermark</label><div class="range-row"><input type="range" id="wmSize" min="40" max="190" step="5"><output id="wmSizeOut"></output></div>';
+        }
+        var field2 = d.createElement('div'); field2.className = 'field'; field2.style.marginTop = '12px';
+        field2.innerHTML = '<label>Kepekatan (opacity)</label><div class="range-row"><input type="range" id="wmOpacity" min="2" max="40" step="1"><output id="wmOpacityOut"></output></div>';
+        kartu.appendChild(field2);
+      }
+    }
+    if (!ada('printSiswaCari')) {
+      var wrap = cari('printSiswaWrap');
+      if (wrap) {
+        wrap.innerHTML = '<div class="row" style="margin-bottom:6px"><input id="printSiswaCari" placeholder="Cari nama / NISN\u2026" style="flex:1 1 100%;min-width:0"><button class="btn btn-sm" id="btnSiswaSemua" type="button">Pilih semua</button><button class="btn btn-sm" id="btnSiswaKosong" type="button">Kosongkan</button></div><div class="semester-pick pick-scroll" id="printSiswaList"></div><div class="hint" id="printSiswaInfo" style="margin:6px 0 0;font-size:11.5px"></div>';
+      }
+      if (!ada('printKelasWrap')) {
+        var sesudah = wrap ? wrap.parentNode : null;
+        if (sesudah && wrap) {
+          var kd = d.createElement('div'); kd.className = 'field'; kd.id = 'printKelasWrap'; kd.hidden = true;
+          kd.innerHTML = '<label>Kelas</label><select id="printKelas"></select>';
+          if (wrap.nextSibling) sesudah.insertBefore(kd, wrap.nextSibling); else sesudah.appendChild(kd);
+        }
+      }
+    }
+    if (!ada('rekapInfo')) {
+      var btn = cari('btnRekapCsv');
+      if (btn && btn.id === 'btnRekapCsv' && btn.parentNode) {
+        var span = d.createElement('span'); span.className = 'hint'; span.id = 'rekapInfo'; span.style.margin = '0';
+        btn.parentNode.appendChild(span);
+      }
+    }
+    return ada('wmSize') && ada('printSiswaCari') && ada('rekapInfo');
+  }
+  if (!perbaiki()) {
+    var __cek2 = setInterval(function () { if (perbaiki()) clearInterval(__cek2); }, 300);
+    setTimeout(function () { clearInterval(__cek2); }, 20000);
+  }
+})();
