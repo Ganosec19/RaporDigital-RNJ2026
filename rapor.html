@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapor Digital — Paket A</title>
-<link rel="stylesheet" href="styles.css?v=61">
+<link rel="stylesheet" href="styles.css?v=62">
 </head>
 <body>
 <div class="app">
@@ -23,7 +23,8 @@
       <button data-tab="rekap"><span class="num">7</span> Rekap &amp; Peringkat</button>
     </nav>
     <div class="side-actions">
-      <button id="btnBackup" class="mini">Unduh cadangan (.json)</button>
+      <button id="btnBackup" class="mini">Unduh cadangan lengkap (.json)</button>
+      <button id="btnUjiHapusServer" class="mini">Uji cadangan &amp; hapus data server</button>
       <button id="btnRiwayat" class="mini">Riwayat otomatis</button>
       <button id="btnKosongkan" class="mini" style="color:#b91c1c">Kosongkan semua data</button>
       <label class="mini">Muat cadangan<input type="file" id="fileRestore" accept=".json,application/json"></label>
@@ -193,9 +194,9 @@ Nama Ibu : ..."></textarea>
       <div class="card">
         <h3>Langkah 1 — Pilih semester yang diisi</h3>
         <div class="field" style="margin:0 0 10px">
-          <label>Semester siswa ini — klik untuk membuka</label>
+          <label>Semester siswa ini — klik untuk membuka, klik ✕ untuk menghapus semester itu dari siswa ini</label>
           <div class="sem-pick" id="recPick"></div>
-          <div class="hint" style="margin:4px 0 0">Semua isian di bawah berlaku untuk semester yang dibuka. Status di kanan menunjukkan tanggal rapor semester itu.</div>
+          <div class="hint" style="margin:4px 0 0">Semua isian di bawah berlaku untuk semester yang dibuka. Tombol ✕ di kanan tiap baris menghapus semester itu dari siswa ini. Status di kanan menunjukkan tanggal rapor semester itu.</div>
         </div>
         <div id="recForm"></div>
         <div class="row" style="margin-top:6px">
@@ -284,6 +285,38 @@ Bahasa Indonesia	Peserta didik mampu menulis paragraf dengan struktur jelas...">
       <div class="card">
         <h3>Langkah 5 — Ekstrakurikuler, kehadiran, catatan</h3>
         <div id="ekskulForm"></div>
+
+        <div style="margin-top:18px;border-top:1px solid #e2e8f0;padding-top:14px">
+          <h4 style="margin:0 0 6px;font-size:13.5px">Keterangan ekstrakurikuler untuk semua siswa</h4>
+          <p class="hint" style="margin:0 0 8px">Tulis satu kalimat per kegiatan. Kalimat ini berlaku untuk <b>semua siswa</b>, kelas dan semester apa saja. Sama saja dengan mengetik di kolom <b>Keterangan</b> pada kartu siswa di atas: satu kalimat langsung berlaku untuk semua siswa. Kolom yang dibiarkan kosong memakai kalimat bawaan sesuai predikat.</p>
+          <div class="row" style="margin:0 0 8px;gap:10px;flex-wrap:wrap">
+            <label style="font-size:12.5px">Kelas <select id="ekskulUmumKelas"></select></label>
+            <label style="font-size:12.5px">Semester <select id="ekskulUmumSem"><option>Ganjil</option><option>Genap</option></select></label>
+          </div>
+          <div class="hint" id="ekskulUmumInfo" style="margin:0 0 6px">Kalimat di sini berlaku untuk semua siswa.</div>
+          <div id="ekskulUmumWrap"></div>
+          <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" id="btnSimpanEkskulUmum" type="button">Simpan untuk semua siswa</button>
+            <button class="btn btn-sm" id="btnHapusEkskulUmum" type="button">Kosongkan</button>
+          </div>
+          <div class="status" id="statusEkskulUmum"></div>
+        </div>
+
+        <div style="margin-top:18px;border-top:1px solid #e2e8f0;padding-top:14px">
+          <h4 style="margin:0 0 6px;font-size:13.5px">Daftar hadir semua siswa (izin, sakit, alpa)</h4>
+          <p class="hint" style="margin:0 0 8px">Kehadiran memang berbeda tiap siswa, jadi diisi di tabel ini untuk satu kelas dan satu semester sekaligus. Mulai dengan tombol <b>Isi 0 untuk semua</b>, lalu ubah hanya siswa yang punya izin, sakit, atau alpa. Angka yang tersimpan langsung muncul di rapor.</p>
+          <div class="row" style="margin:0 0 8px;gap:10px;flex-wrap:wrap">
+            <label style="font-size:12.5px">Kelas <select id="absensiKelas"></select></label>
+            <label style="font-size:12.5px">Semester <select id="absensiSem"><option>Ganjil</option><option>Genap</option></select></label>
+          </div>
+          <div class="hint" id="absensiInfo" style="margin:0 0 6px"></div>
+          <div id="absensiGrid"></div>
+          <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm" id="btnNolAbsensi" type="button">Isi 0 untuk semua</button>
+            <button class="btn btn-primary btn-sm" id="btnSimpanAbsensi" type="button">Simpan daftar hadir</button>
+          </div>
+          <div class="status" id="statusAbsensi"></div>
+        </div>
       </div>
     </section>
 
@@ -485,8 +518,8 @@ if (typeof XLSX === 'undefined') {
   document.write('<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"><\/script>');
 }
 </script>
-<script src="data.js?v=75"></script>
-<script src="rapor.js?v=75"></script>
-<script src="app.js?v=75"></script>
+<script src="data.js?v=80"></script>
+<script src="rapor.js?v=80"></script>
+<script src="app.js?v=80"></script>
 </body>
 </html>

@@ -300,7 +300,8 @@ function halamanEkstrakurikuler(siswa, rec, school, paket) {
         '<tbody>' +
           (ekskul.length ? ekskul.map((e, i) =>
             '<tr><td class="no">' + (i + 1) + '</td><td class="keg">' + esc(e.nama) + '</td>' +
-            '<td class="pred">' + esc(e.predikat || 'A') + '</td><td>' + esc(e.keterangan || '') + '</td></tr>'
+            '<td class="pred">' + esc(e.predikat || 'A') + '</td><td>' +
+            esc(typeof keteranganEkskul === 'function' ? keteranganEkskul(e, rec) : (e.keterangan || '')) + '</td></tr>'
           ).join('') : '<tr><td class="no">&nbsp;</td><td></td><td></td><td></td></tr>') +
         '</tbody>' +
       '</table>' +

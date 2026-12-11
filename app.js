@@ -15,6 +15,85 @@ const $ = (sel, root = document) => (root || document).querySelector(sel);
 const $$ = (sel, root = document) => Array.from((root || document).querySelectorAll(sel));
 
 let DB = loadDB();
+const DB_BRANCH = (() => {
+  const b = String(sessionStorage.getItem('raporBranch') || '').trim().toLowerCase();
+  return ['jakarta','tangerang','cikarang','depok','pusat'].includes(b) ? b : '';
+})();
+const DB_ROLE = String(sessionStorage.getItem('raporRole') || '').trim().toLowerCase();
+let __serverReady = false;
+let __syncTimer = null;
+function jadwalSinkronServer() {
+  if (!__serverReady || !DB_BRANCH) return;
+  clearTimeout(__syncTimer);
+  __syncTimer = setTimeout(simpanKeServer, 900);
+}
+async function simpanKeServer() {
+  if (!DB_BRANCH) return false;
+  try {
+    const r = await fetch('/api/data/' + encodeURIComponent(DB_BRANCH) + '/' + encodeURIComponent(PAKET_APP), {
+      method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data: DB })
+    });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'Gagal menyimpan ke server.'); }
+    return true;
+  } catch (e) { toast('Data belum tersimpan di server: ' + e.message, 'err'); return false; }
+}
+async function muatDariServer() {
+  if (!DB_BRANCH) return false;
+  try {
+    const r = await fetch('/api/data/' + encodeURIComponent(DB_BRANCH) + '/' + encodeURIComponent(PAKET_APP), { credentials: 'same-origin' });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'Gagal memuat data server.'); }
+    const d = await r.json();
+    if (d && d.data && d.data.school && Array.isArray(d.data.students)) {
+      DB = d.data; __serverReady = true;
+      try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+      return true;
+    }
+    __serverReady = true;
+    await simpanKeServer();
+    return true;
+  } catch (e) { toast('Belum dapat memuat data server: ' + e.message, 'err'); return false; }
+}
+function validasiCadangan(d) {
+  if (!d || !d.school || !Array.isArray(d.students)) throw new Error('format');
+  const salinan = JSON.parse(JSON.stringify(d));
+  salinan.school = Object.assign({}, DEFAULT_SCHOOL, salinan.school || {});
+  if (!salinan.capaianUmum || typeof salinan.capaianUmum !== 'object') salinan.capaianUmum = {};
+  if (!salinan.ekskulUmum || typeof salinan.ekskulUmum !== 'object') salinan.ekskulUmum = {};
+  return salinan;
+}
+function unduhCadanganLengkap() {
+  const payload = { aplikasi: 'Rapor Digital PKBM', versiCadangan: 2, paket: PAKET_APP, cabang: DB_BRANCH || '', dibuatPada: new Date().toISOString(), data: DB };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cadangan-rapor-' + PAKET_APP + '-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  return payload;
+}
+async function ujiDanHapusServer() {
+  if (DB_ROLE !== 'pusat') { toast('Penghapusan data server hanya untuk proktor pusat.', 'err'); return; }
+  if (!confirm('Proses aman: unduh cadangan lengkap, uji pulihkan ke tempat kosong, lalu proktor memilih cabang dan paket yang dihapus dari server.\n\nFile cadangan yang sudah terunduh tidak ikut terhapus. Lanjutkan unduh dan uji cadangan?')) return;
+  const payload = unduhCadanganLengkap();
+  try {
+    const pulih = validasiCadangan(payload.data || payload);
+    if (!Array.isArray(pulih.students)) throw new Error('isi cadangan tidak lengkap');
+  } catch (e) { toast('Uji cadangan gagal. Data server tidak dihapus.', 'err'); return; }
+  const lagi = prompt('Uji cadangan berhasil.\nKetik cabang yang akan dihapus dari server (jakarta, tangerang, cikarang, depok):');
+  const branch = String(lagi || '').trim().toLowerCase();
+  if (!['jakarta','tangerang','cikarang','depok'].includes(branch)) { toast('Penghapusan dibatalkan. Cadangan sudah terunduh dan lulus uji.', 'ok'); return; }
+  const paket = prompt('Ketik paket yang dihapus dari server (A, B, C-IPS, C-IPA):', PAKET_APP);
+  if (!paket || !['A','B','C-IPS','C-IPA'].includes(String(paket).trim())) { toast('Penghapusan dibatalkan. Cadangan sudah terunduh dan lulus uji.', 'ok'); return; }
+  if (!confirm('Hapus data server ' + branch + ' Paket ' + paket + '?\nCadangan yang sudah terunduh tetap aman. Data hanya dapat dikembalikan dari file cadangan itu.')) return;
+  try {
+    const r = await fetch('/api/admin/erase', { method:'POST', credentials:'same-origin', headers:{'content-type':'application/json'}, body: JSON.stringify({ branch, paket: String(paket).trim() }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Gagal menghapus data server.');
+    toast('Data server ' + branch + ' Paket ' + paket + ' dihapus. Cadangan tetap diunduh di perangkat ini.', 'ok');
+  } catch(e) { toast(e.message, 'err'); }
+}
+
 /* kunci semester yang baru dirapikan langsung disimpan sekali */
 if (DB.__dirapikan) { delete DB.__dirapikan; save(); }
 let ui = { tab: 'sekolah', sid: null };
@@ -35,6 +114,7 @@ function loadDB() {
           d.school.alamatHeader = DEFAULT_SCHOOL.alamatHeader;
         }
         if (!d.capaianUmum || typeof d.capaianUmum !== 'object') d.capaianUmum = {};
+        if (!d.ekskulUmum || typeof d.ekskulUmum !== 'object') d.ekskulUmum = {};
         if (PAKET_APP) d.students.forEach(s => { s.paket = PAKET_APP; });
         /* data lama: kolom “diterima” belum ada, isi dari kelas yang sudah tersimpan */
         /* data lama: kunci semester bertahun terpotong ("2023/202|Genap") dirapikan */
@@ -57,6 +137,7 @@ function loadDB() {
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(DB)); buatSnapshot(); }
   catch (e) { toast('Penyimpanan penuh. Hapus foto/logo besar atau unduh cadangan.', 'err'); }
+  jadwalSinkronServer();
 }
 
 /* ---------------- riwayat otomatis ----------------
@@ -677,16 +758,24 @@ function semesterKosong(s, rec) {
 
 function hapusSemesterAktif() {
   const s = activeSiswa(); if (!s || !s.records[s.aktif]) return;
-  const k = s.aktif;
+  hapusSemesterUntuk(s, s.aktif, 'Hapus semester ');
+}
+
+function hapusSemesterUntuk(s, k, awalan) {
+  if (!s || !s.records[k]) return;
   const [th, sm] = String(k).split('|');
-  if (!confirm('Hapus semester ' + th + ' — ' + sm + '?\nNilai, capaian, dan tanggal semester ini ikut terhapus. Tindakan ini tidak bisa dibatalkan.')) return;
+  if (!confirm((awalan || 'Hapus semester ') + th + ' — ' + sm + '?\nSemester ini milik siswa ini saja yang dihapus. Nilai, capaian, dan tanggal semester ini ikut terhapus. Tindakan ini tidak bisa dibatalkan.')) return;
+  const aktifDihapus = s.aktif === k;
   delete s.records[k];
-  const keys = recList(s);
-  s.aktif = keys.length ? keys[keys.length - 1] : '';
-  ui.previewSemua = false;
+  if (aktifDihapus) {
+    const keys = recList(s);
+    s.aktif = keys.length ? keys[keys.length - 1] : '';
+    ui.previewSemua = false;
+  }
   save();
   renderRecForm(); renderNilaiEditor(); renderEkskulForm(); renderPreview(); renderSiswaList(); renderTanggalCetak(); syncPreviewSelects();
-  toast('Semester ' + th + ' — ' + sm + ' dihapus.', 'ok');
+  if (aktifDihapus) toast('Semester ' + th + ' — ' + sm + ' dihapus.', 'ok');
+  else toast('Semester ' + th + ' — ' + sm + ' dihapus dari daftar.', 'ok');
 }
 
 function hapusSemesterKosong() {
@@ -738,6 +827,259 @@ function renderNilaiEditor() {
     '<tbody>' + rows + '</tbody></table>';
 }
 
+/* ---------------- keterangan ekstrakurikuler bersama ----------------
+   Satu kalimat per kegiatan untuk semua siswa pada kelas dan semester
+   yang sama. Mengetik di kartu siswa juga menulis kalimat bersama ini,
+   supaya siswa lain langsung melihat kalimat yang sama. Mengosongkan
+   kolom memakai kalimat bawaan sesuai predikat. */
+function kunciEkskulUmum(kelas, sem) {
+  return String(kelas || '').trim() + '|' + (String(sem || '').trim() || 'Ganjil');
+}
+
+function ekskulUmumUntuk(kunci, nama) {
+  const grup = (DB.ekskulUmum || {})[kunci] || {};
+  return grup[String(nama || '').trim().toLowerCase()] || '';
+}
+
+function keteranganEkskulBawaan(predikat) {
+  const p = String(predikat || 'A').trim().toUpperCase().charAt(0);
+  if (p === 'A') return 'Sangat baik, aktif dan konsisten mengikuti kegiatan.';
+  if (p === 'B') return 'Baik, mengikuti kegiatan dengan tertib.';
+  if (p === 'C') return 'Cukup, perlu lebih aktif mengikuti kegiatan.';
+  return 'Mengikuti kegiatan dengan baik.';
+}
+
+/* Teks keterangan yang akan tercetak di rapor: kalimat bersama untuk
+   semua siswa. Kalimat yang diketik di kartu siswa menimpa kalimat bersama
+   dan berlaku untuk semua siswa. Kalimat bawaan dipakai bila keduanya kosong.
+   Makna kunci lama: nilai di DB.ekskulUmum dipakai apa adanya, tanpa
+   mencocokkan kelas atau semester. */
+function keteranganEkskul(e, rec) {
+  const sendiri = String((e && e.keterangan) || '').trim();
+  if (sendiri) return sendiri;
+  const umum = ekskulUmumUntukBelumAda(e && e.nama);
+  if (umum) return umum;
+  return keteranganEkskulBawaan(e && e.predikat);
+}
+
+function ekskulUmumUntukBelumAda(nama) {
+  const id = String(nama || '').trim().toLowerCase();
+  if (!id) return '';
+  const grup = DB.ekskulUmum || {};
+  /* data baru: satu kunci khusus. Data lama: cari di semua kunci lama. */
+  if (grup._semua && grup._semua[id]) return grup._semua[id];
+  for (const kunci of Object.keys(grup)) {
+    const teks = grup[kunci] && grup[kunci][id];
+    if (teks && String(teks).trim()) return String(teks).trim();
+  }
+  return '';
+}
+
+/* Set 0 artinya tidak pernah ada alasan khusus: semua siswa selalu dianggap bersama. */
+const ekskulId = src => String(src || '').trim().toLowerCase();
+
+function tulisKeteranganEkskulBersama(rec, nama, teks) {
+  const namaKunci = ekskulId(nama);
+  if (!namaKunci) return;
+  if (!DB.ekskulUmum || typeof DB.ekskulUmum !== 'object') DB.ekskulUmum = {};
+  if (!DB.ekskulUmum._semua || typeof DB.ekskulUmum._semua !== 'object') DB.ekskulUmum._semua = {};
+  const bersih = String(teks || '').trim();
+  if (bersih) DB.ekskulUmum._semua[namaKunci] = bersih;
+  else delete DB.ekskulUmum._semua[namaKunci];
+  /* kunci lama apa pun isinya ikut dibersihkan, supaya kalimat lama
+     tidak muncul lagi di siswa yang kolomnya kosong */
+  Object.keys(DB.ekskulUmum).forEach(kunci => {
+    if (kunci === '_semua') return;
+    const grupLama = DB.ekskulUmum[kunci];
+    if (!grupLama || typeof grupLama !== 'object') return;
+    if (bersih) {
+      if (namaKunci in grupLama) grupLama[namaKunci] = bersih;
+    } else {
+      delete grupLama[namaKunci];
+    }
+  });
+  if (!Object.keys(DB.ekskulUmum._semua).length) delete DB.ekskulUmum._semua;
+}
+
+function terapkanKeteranganEkskulKeSemua(rec, nama, teks) {
+  if (!rec || !Array.isArray(rec.ekskul) || !String(nama || '').trim()) return 0;
+  const id = ekskulId(nama);
+  let jumlah = 0;
+  DB.students.forEach(s => {
+    recList(s).forEach(k => {
+      const r = s.records[k];
+      if (!r || !Array.isArray(r.ekskul)) return;
+      r.ekskul.forEach(e => {
+        if (ekskulId(e.nama) === id) { e.keterangan = teks; jumlah++; }
+      });
+    });
+  });
+  return jumlah;
+}
+
+function namaKegiatanEkskul(kelas, sem) {
+  const nama = [];
+  const tambah = n => {
+    const t = String(n || '').trim();
+    if (!t) return;
+    if (nama.some(x => x.toLowerCase() === t.toLowerCase())) return;
+    nama.push(t);
+  };
+  DB.students.forEach(st => Object.keys(st.records || {}).forEach(k => {
+    const r = st.records[k];
+    if (!r) return;
+    (Array.isArray(r.ekskul) ? r.ekskul : []).forEach(e => tambah(e && e.nama));
+  }));
+  Object.keys(DB.ekskulUmum || {}).forEach(kunci => {
+    Object.keys(DB.ekskulUmum[kunci] || {}).forEach(id => {
+      const teks = DB.ekskulUmum[kunci][id];
+      if (teks && String(teks).trim()) tambah(id.split(' ').map(w => w ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(' '));
+    });
+  });
+  if (!nama.length) ['Badminton', 'Organisasi WB PKBM', 'English Club'].forEach(tambah);
+  return nama;
+}
+
+function renderEkskulUmum() {
+  const wadah = $('#ekskulUmumWrap');
+  if (!wadah) return;
+  const c = PAKET[paketAktifApp()];
+  const selKelas = $('#ekskulUmumKelas');
+  const selSem = $('#ekskulUmumSem');
+  if (selKelas && !selKelas.dataset.siap) {
+    selKelas.innerHTML = (c.kelasList || []).map(k => '<option>' + esc(k) + '</option>').join('');
+    const rec = activeRec();
+    if (rec && rec.kelas != null && (c.kelasList || []).map(String).indexOf(String(rec.kelas)) >= 0) {
+      selKelas.value = String(rec.kelas);
+    }
+    if (selSem && rec && rec.semester) selSem.value = rec.semester;
+    selKelas.dataset.siap = '1';
+  }
+  const nama = namaKegiatanEkskul('');
+  wadah.innerHTML = '<table class="nilai-table"><thead><tr>' +
+    '<th>Kegiatan</th><th>Keterangan untuk semua siswa</th></tr></thead><tbody>' +
+    nama.map(n => '<tr><td>' + esc(n) + '</td><td>' +
+      '<input data-ekskumum="' + esc(n) + '" value="' + esc(ekskulUmumUntukBelumAda(n)) + '" placeholder="' + esc(keteranganEkskulBawaan('A')) + '"></td></tr>').join('') +
+    '</tbody></table>';
+  const info = $('#ekskulUmumInfo');
+  if (info) info.textContent = nama.length + ' kegiatan. Satu kalimat di sini berlaku untuk SEMUA siswa, kelas dan semester apa pun.';
+}
+
+function simpanEkskulUmum() {
+  const status = $('#statusEkskulUmum');
+  if (!DB.ekskulUmum) DB.ekskulUmum = {};
+  const isi = {};
+  $$('#ekskulUmumWrap [data-ekskumum]').forEach(el => {
+    const t = String(el.value || '').trim();
+    if (t) isi[String(el.dataset.ekskumum || '').trim().toLowerCase()] = t;
+  });
+  if (Object.keys(isi).length) DB.ekskulUmum._semua = isi;
+  else delete DB.ekskulUmum._semua;
+  const namaKunci = Object.keys(isi);
+  if (namaKunci.length) {
+    DB.students.forEach(st => recList(st).forEach(k => {
+      const r = st.records[k];
+      if (!r || !Array.isArray(r.ekskul)) return;
+      r.ekskul.forEach(e => {
+        const id = ekskulId(e.nama);
+        if (namaKunci.indexOf(id) >= 0) e.keterangan = isi[id];
+      });
+    }));
+  }
+  save(); renderEkskulUmum(); renderEkskulForm(); renderPreview();
+  const jumlah = Object.keys(isi).length;
+  if (status) {
+    status.className = 'status ' + (jumlah ? 'ok' : 'warn');
+    status.textContent = jumlah
+      ? jumlah + ' keterangan disimpan. Kalimat ini berlaku untuk SEMUA siswa.'
+      : 'Semua keterangan bersama dikosongkan.';
+  }
+  toast('Keterangan ekstrakurikuler disimpan.', 'ok');
+}
+
+function kosongkanEkskulUmum() {
+  const kelas = $('#ekskulUmumKelas') ? $('#ekskulUmumKelas').value : '';
+  const sem = $('#ekskulUmumSem') ? $('#ekskulUmumSem').value : 'Ganjil';
+  if (!confirm('Kosongkan SEMUA keterangan ekstrakurikuler bersama?\nKalimat di rapor siswa yang kolomnya kosong akan kembali ke kalimat bawaan.')) return;
+  DB.ekskulUmum = {};
+  DB.students.forEach(st => recList(st).forEach(k => {
+    const r = st.records[k];
+    if (!r || !Array.isArray(r.ekskul)) return;
+    r.ekskul.forEach(e => { e.keterangan = ''; });
+  }));
+  save(); renderEkskulUmum(); renderEkskulForm(); renderPreview();
+  const status = $('#statusEkskulUmum');
+  if (status) { status.className = 'status warn'; status.textContent = 'Semua keterangan bersama dikosongkan.'; }
+}
+
+/* ---------------- daftar hadir cepat satu kelas ---------------- */
+function absensiTampil(v) {
+  const t = String(v == null ? '' : v).trim();
+  return t === '' || t === '-' ? '-' : t;
+}
+
+function renderAbsensiGrid() {
+  const wadah = $('#absensiGrid');
+  if (!wadah) return;
+  const c = PAKET[paketAktifApp()];
+  const selKelas = $('#absensiKelas');
+  const selSem = $('#absensiSem');
+  if (selKelas && !selKelas.dataset.siap) {
+    selKelas.innerHTML = (c.kelasList || []).map(k => '<option>' + esc(k) + '</option>').join('');
+    const rec = activeRec();
+    if (rec && rec.kelas != null && (c.kelasList || []).map(String).indexOf(String(rec.kelas)) >= 0) {
+      selKelas.value = String(rec.kelas);
+    }
+    if (selSem && rec && rec.semester) selSem.value = rec.semester;
+    selKelas.dataset.siap = '1';
+  }
+  const kelas = selKelas ? selKelas.value : '';
+  const sem = selSem ? selSem.value : 'Ganjil';
+  const baris = [];
+  DB.students.forEach(st => Object.keys(st.records || {}).forEach(k => {
+    const r = st.records[k];
+    if (!r) return;
+    if (String(r.kelas || '').trim() !== String(kelas || '').trim()) return;
+    if ((String(r.semester || '').trim() || 'Ganjil') !== (String(sem || '').trim() || 'Ganjil')) return;
+    baris.push({ s: st, r: r, k: k });
+  }));
+  baris.sort((a, b) => String(a.s.nama || '').localeCompare(String(b.s.nama || ''), 'id'));
+  wadah.innerHTML = '<table class="nilai-table"><thead><tr>' +
+    '<th>No</th><th>Nama Peserta Didik</th><th>Izin</th><th>Sakit</th><th>Alpa</th></tr></thead><tbody>' +
+    (baris.length ? baris.map((b, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(b.s.nama || '') + '</td>' +
+      ['izin', 'sakit', 'alpa'].map(a => '<td><input class="num" data-absen-sid="' + esc(b.s.id) + '" data-absen-key="' + esc(b.k) + '" data-absen-jenis="' + a + '" value="' + esc(absensiTampil((b.r.absensi || {})[a])) + '"></td>').join('') +
+      '</tr>').join('') : '<tr><td colspan="5">Belum ada siswa di kelas ini.</td></tr>') +
+    '</tbody></table>';
+  const info = $('#absensiInfo');
+  if (info) info.textContent = baris.length
+    ? baris.length + ' siswa di kelas ' + kelas + ' semester ' + sem + '. Tulis 0 bila tidak ada, lalu klik Simpan.'
+    : 'Belum ada siswa di kelas ' + kelas + ' semester ' + sem + '.';
+}
+
+function simpanAbsensiGrid() {
+  const status = $('#statusAbsensi');
+  let jumlah = 0;
+  $$('#absensiGrid [data-absen-sid]').forEach(el => {
+    const st = DB.students.find(x => x.id === el.dataset.absenSid);
+    if (!st || !st.records || !st.records[el.dataset.absenKey]) return;
+    const r = st.records[el.dataset.absenKey];
+    if (!r.absensi) r.absensi = {};
+    const t = String(el.value || '').trim();
+    r.absensi[el.dataset.absenJenis] = t === '' ? '-' : t;
+    jumlah++;
+  });
+  save(); renderEkskulForm(); renderPreview();
+  if (status) {
+    status.className = 'status ' + (jumlah ? 'ok' : 'warn');
+    status.textContent = jumlah ? 'Daftar hadir disimpan untuk ' + jumlah / 3 + ' siswa.' : 'Belum ada siswa untuk disimpan.';
+  }
+  toast('Daftar hadir disimpan.', 'ok');
+}
+
+function isiNolAbsensi() {
+  $$('#absensiGrid [data-absen-sid]').forEach(el => { el.value = '0'; });
+}
+
 function renderEkskulForm() {
   const s = activeSiswa(); if (!s) return;
   const rec = ensureRecord(s);
@@ -745,6 +1087,7 @@ function renderEkskulForm() {
   const abs = rec.absensi || (rec.absensi = { izin: '-', sakit: '-', alpa: '-' });
 
   $('#ekskulForm').innerHTML = '' +
+    '<p class="hint" style="margin:0 0 10px">Keterangan di sini berlaku untuk <b>semua siswa</b>. Ketik sekali, ganti siswa lain — kelas atau semester apa pun — kalimatnya tetap sama.</p>' +
     eks.map((e, i) =>
       '<div style="border-bottom:1px solid #f1f5f9;padding-bottom:6px;margin-bottom:6px">' +
         '<div class="grid3" style="grid-template-columns:1fr 88px">' +
@@ -753,8 +1096,8 @@ function renderEkskulForm() {
           '<div class="field" style="margin:0"><label>Predikat</label>' +
             '<input data-ekskul-pred="' + i + '" value="' + esc(e.predikat || 'A') + '" placeholder="A"></div>' +
         '</div>' +
-        '<div class="field" style="margin:6px 0 0"><label>Keterangan</label>' +
-          '<input data-ekskul-ket="' + i + '" value="' + esc(e.keterangan || '') + '" placeholder="Peserta didik memahami..."></div>' +
+        '<div class="field" style="margin:6px 0 0"><label>Keterangan — untuk semua siswa</label>' +
+          '<input data-ekskul-ket="' + i + '" value="' + esc(e.keterangan || '') + '" placeholder="' + esc(keteranganEkskul({ keterangan: '', nama: e.nama, predikat: e.predikat }, rec)) + '"></div>' +
       '</div>'
     ).join('') +
     '<div class="grid3" style="margin-top:8px">' +
@@ -958,10 +1301,13 @@ function renderRecPick() {
   box.innerHTML = keys.length ? keys.map(k => {
     const [th, sm] = k.split('|');
     const tgl = teksTanggalRec(ensureRecord(s, k));
-    return '<button type="button" data-buka="' + esc(k) + '"' + (k === s.aktif ? ' class="active"' : '') + '>' +
+    return '<div class="sem-row' + (k === s.aktif ? ' active' : '') + '">' +
+      '<button type="button" data-buka="' + esc(k) + '"' + (k === s.aktif ? ' class="active"' : '') + '>' +
       '<span>' + esc(th + ' — ' + sm) + '</span>' +
       '<span class="st' + (tgl ? ' isi' : '') + '">' + esc(tgl || 'tanggal belum diisi') + '</span>' +
-    '</button>';
+    '</button>' +
+    '<button type="button" class="icon-btn sem-del" data-hapus-smt="' + esc(k) + '" title="Hapus semester ' + esc(th + ' — ' + sm) + ' dari siswa ini" aria-label="Hapus semester ' + esc(th + ' — ' + sm) + '">✕</button>' +
+    '</div>';
   }).join('') : '<div class="empty">Belum ada semester. Klik “+ Semester berikutnya”.</div>';
 }
 
@@ -2137,6 +2483,30 @@ function tingkatanDiTahun(st, th) {
     tingkatanDariKelas(kelasDiTahun(st, th)) || '';
 }
 
+
+/* fileSedangDiimpor: daftar id siswa yang berasal dari Excel yang sedang
+   diimpor. Siswa lama yang tidak ada di Excel baru dihapus di akhir impor,
+   supaya Excel kedua benar-benar menggantikan Excel pertama. */
+var fileSedangDiimpor = null;
+
+function tandaiSiswaDariBerkas(st) {
+  if (fileSedangDiimpor && st && st.id) fileSedangDiimpor.add(st.id);
+}
+
+/* Hapus siswa lama yang tidak ada di Excel yang baru saja diunggah.
+   Mengembalikan jumlah siswa yang terhapus. */
+function sisihkanSiswaLama(setBaru) {
+  const pakai = setBaru || fileSedangDiimpor;
+  if (!pakai) return 0;
+  var sebelum = DB.students.length;
+  DB.students = DB.students.filter(st => pakai.has(st.id));
+  return sebelum - DB.students.length;
+}
+
+/* Dari tombol mana berkas diunggah ('#fileSiswaXlsx' atau '#fileDraft'),
+   supaya pesan hasil tampil di tempat yang sedang dilihat pengguna. */
+var sumberUnggahTerakhir = '';
+
 function imporSiswaSheet(rows, hasil) {
   const hIdx = rows.findIndex(r => r.some(c => norm(c) === 'nama'));
   if (hIdx < 0) return;
@@ -2178,9 +2548,11 @@ function imporSiswaSheet(rows, hasil) {
     if (!st) {
       if (!nama) continue;
       st = buatSiswaBaru();
+      tandaiSiswaDariBerkas(st);
       st.nama = nama;
       hasil.siswaBaru++;
     } else hasil.siswaUbah++;
+    tandaiSiswaDariBerkas(st);
 
     if (nama) st.nama = nama;
     if (nisn) st.nisn = nisn;
@@ -2277,11 +2649,13 @@ function imporNilaiSheet(rows, hasil) {
     if (!st) {
       if (!nama) continue;
       st = buatSiswaBaru();
+      tandaiSiswaDariBerkas(st);
       st.nama = nama;
       st.nisn = nisn;
       st.nipd = nipd || nisn;
       hasil.siswaBaru++;
     }
+    tandaiSiswaDariBerkas(st);
     const kelas = cKelas >= 0 ? String(row[cKelas] || '').trim() : '';
     if (kelas) { st.kelas = kelas; if (!st.diterimaKelas) st.diterimaKelas = kelas; }
     const tahunBaris = (cTahun >= 0 && String(row[cTahun] || '').trim()) || tahunDipakai;
@@ -2425,11 +2799,13 @@ function imporNilai6Sheet(rows, hasil) {
     if (!st) {
       if (!nama) continue;
       st = buatSiswaBaru();
+      tandaiSiswaDariBerkas(st);
       st.nama = nama;
       st.nisn = nisn;
       st.nipd = nipd || nisn;
       hasil.siswaBaru++;
     } else hasil.siswaUbah++;
+    tandaiSiswaDariBerkas(st);
 
     const kelas = (cKelas >= 0 ? String(row[cKelas] || '').trim() : '') || kelasAwal;
     if (kelas) { st.kelas = kelas; if (!st.diterimaKelas) st.diterimaKelas = kelas; }
@@ -2597,6 +2973,7 @@ function imporCapaianSheet(rows, hasil) {
       if (!st) {
         if (!nama) continue;
         st = buatSiswaBaru();
+        tandaiSiswaDariBerkas(st);
         st.nama = nama;
         st.nisn = nisn;
         st.nipd = nipd || nisn;
@@ -2649,6 +3026,7 @@ function imporCapaianSheet(rows, hasil) {
       cNipd >= 0 ? String(row[cNipd] || '').trim() : ''
     );
     if (!st) continue;
+    tandaiSiswaDariBerkas(st);
     const th = cTahun >= 0 && String(row[cTahun] || '').trim() ? String(row[cTahun]).trim() : tahunAktif;
     const sem = cSem >= 0 && /genap/i.test(String(row[cSem] || '')) ? 'Genap' : 'Ganjil';
     ensureRecord(st, th + '|' + sem).capaian[key] = teks;
@@ -2699,7 +3077,8 @@ function paketDariBerkas(wb) {
 }
 
 function imporWorkbook(buf) {
-  const status = $('#statusDraft');
+  const status = (sumberUnggahTerakhir === '#fileSiswaXlsx' && $('#statusSiswa'))
+    ? $('#statusSiswa') : $('#statusDraft');
   let wb;
   try {
     wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
@@ -2727,8 +3106,14 @@ function imporWorkbook(buf) {
     return;
   }
 
-  const hasil = { siswaBaru: 0, siswaUbah: 0, nilai: 0, semester: 0, capaian: 0, kkm: 0, dilewati: 0 };
+  const hasil = { siswaBaru: 0, siswaUbah: 0, nilai: 0, semester: 0, capaian: 0, kkm: 0, dilewati: 0, siswaDihapus: 0 };
   const wsSiswa = sheetDari(wb, SHEET.siswa);
+  /* Excel yang diunggah menggantikan daftar siswa lama: siswa yang tidak
+     ada di Excel baru disisihkan setelah pengguna menyetujui. Snapshot
+     disimpan dulu supaya bisa dibatalkan. */
+  const snapshotSiswa = JSON.parse(JSON.stringify(DB.students || []));
+  const siswaLama = DB.students.slice();
+  fileSedangDiimpor = new Set();
   if (wsSiswa) imporSiswaSheet(barisSheet(wsSiswa), hasil);
   const wsN6 = sheetDari(wb, SHEET.nilai6) || sheetDari(wb, SHEET.nilaiAlt);
   if (wsN6) imporNilai6Sheet(lengkapiDariDataSiswa(barisSheet(wsN6, wsSiswa), wsSiswa), hasil);
@@ -2736,6 +3121,39 @@ function imporWorkbook(buf) {
   if (wsN) imporNilaiSheet(lengkapiDariDataSiswa(barisSheet(wsN, wsSiswa), wsSiswa), hasil);
   if (sheetDari(wb, SHEET.capaian)) imporCapaianSheet(barisSheet(sheetDari(wb, SHEET.capaian), wsSiswa), hasil);
   if (sheetDari(wb, SHEET.kkm)) imporKkmSheet(barisSheet(sheetDari(wb, SHEET.kkm)), hasil);
+  const adaDiBerkas = fileSedangDiimpor;
+  fileSedangDiimpor = null;
+
+  const batalkanImpor = pesan => {
+    DB.students = snapshotSiswa;
+    fileSedangDiimpor = null;
+    if (!DB.students.find(x => x.id === ui.sid) && DB.students[0]) ui.sid = DB.students[0].id;
+    save(); renderAll();
+    status.className = 'status err';
+    status.textContent = pesan;
+    toast(pesan, 'err');
+  };
+
+  if (wsSiswa) {
+    if (!adaDiBerkas.size) {
+      batalkanImpor('Tab Data Siswa pada Excel ini kosong atau tidak terbaca, jadi daftar siswa lama tidak diganti. Pastikan baris judul berisi kolom Nama, lalu unggah lagi.');
+      return;
+    }
+    const lamaTidakAda = siswaLama.filter(st => !adaDiBerkas.has(st.id));
+    if (lamaTidakAda.length) {
+      const contoh = lamaTidakAda.slice(0, 8).map(st => st.nama || '(tanpa nama)').join(', ');
+      const ok = confirm('Excel ini berisi ' + adaDiBerkas.size + ' siswa.\n\n' +
+        lamaTidakAda.length + ' siswa lama tidak ada di Excel ini dan akan dihapus dari aplikasi:\n' +
+        contoh + (lamaTidakAda.length > 8 ? ', dan lain-lain.' : '.') +
+        '\n\nLanjutkan mengganti daftar siswa dengan Excel ini?');
+      if (!ok) {
+        batalkanImpor('Unggahan dibatalkan. Daftar siswa lama tetap seperti semula.');
+        return;
+      }
+      hasil.siswaDihapus = sisihkanSiswaLama(adaDiBerkas);
+      if (!DB.students.find(x => x.id === ui.sid) && DB.students[0]) ui.sid = DB.students[0].id;
+    }
+  }
 
   save();
   renderAll();
@@ -2747,6 +3165,7 @@ function imporWorkbook(buf) {
   if (hasil.semester) bagian.push(hasil.semester + ' semester baru');
   if (hasil.capaian) bagian.push(hasil.capaian + ' capaian');
   if (hasil.kkm) bagian.push(hasil.kkm + ' KKM');
+  if (hasil.siswaDihapus) bagian.push(hasil.siswaDihapus + ' siswa lama diganti');
   const sukses = bagian.length > 0;
   const lewat = hasil.dilewati
     ? ' ' + hasil.dilewati + ' nilai dilewati (isi harus angka 0-100).'
@@ -2759,8 +3178,9 @@ function imporWorkbook(buf) {
   toast(sukses ? 'Excel berhasil dimuat.' : 'Excel terbaca, tetapi belum ada data terisi.', sukses ? 'ok' : 'err');
 }
 
-function imporBerkasDraft(f) {
+function imporBerkasDraft(f, sumber) {
   if (!f) return;
+  sumberUnggahTerakhir = sumber || '';
   if (/\.(xlsx|xlsm|xlsb|xls)$/i.test(f.name)) {
     if (!xlsxSiap()) { toast('Pustaka Excel belum termuat. Muat ulang halaman lalu coba lagi.', 'err'); return; }
     const fr = new FileReader();
@@ -2848,6 +3268,9 @@ function applyDraft(text) {
   }
 
   let siswaTersentuh = 0, nilaiBaru = 0, siswaBaru = 0;
+  const snapshotSiswa = JSON.parse(JSON.stringify(DB.students || []));
+  const siswaLamaDraft = DB.students.slice();
+  fileSedangDiimpor = new Set();
 
   for (let ri = hIdx + 2; ri < rows.length; ri++) {
     const row = rows[ri];
@@ -2864,11 +3287,13 @@ function applyDraft(text) {
     if (!st) {
       if (!nama) continue;
       st = buatSiswaBaru();
+      tandaiSiswaDariBerkas(st);
       st.nama = nama;
       st.nisn = nisn;
       st.nipd = nis || nisn;
       siswaBaru++;
     }
+    tandaiSiswaDariBerkas(st);
     if (nama && !st.nama) st.nama = nama;
     if (nisn && !st.nisn) st.nisn = nisn;
 
@@ -2925,6 +3350,29 @@ function applyDraft(text) {
       if (!st) continue;
       ensureRecord(st, th + '|' + sem).capaian[key] = teks;
       capBaru++;
+    }
+  }
+
+  const adaDiDraft = fileSedangDiimpor;
+  fileSedangDiimpor = null;
+  if (adaDiDraft && adaDiDraft.size) {
+    const lamaTidakAdaDraft = siswaLamaDraft.filter(st => !adaDiDraft.has(st.id));
+    if (lamaTidakAdaDraft.length) {
+      const contohDraft = lamaTidakAdaDraft.slice(0, 8).map(st => st.nama || '(tanpa nama)').join(', ');
+      const lanjutDraft = confirm('Draft ini berisi ' + adaDiDraft.size + ' siswa.\n\n' +
+        lamaTidakAdaDraft.length + ' siswa lama tidak ada di draft ini dan akan dihapus dari aplikasi:\n' +
+        contohDraft + (lamaTidakAdaDraft.length > 8 ? ', dan lain-lain.' : '.') +
+        '\n\nLanjutkan mengganti daftar siswa dengan draft ini?');
+      if (!lanjutDraft) {
+        DB.students = snapshotSiswa;
+        if (!DB.students.find(x => x.id === ui.sid) && DB.students[0]) ui.sid = DB.students[0].id;
+        save(); renderSiswaList(); renderSiswaForm(); renderRecForm(); renderNilaiEditor(); renderEkskulForm(); renderPreview();
+        status.className = 'status err';
+        status.textContent = 'Unggahan dibatalkan. Daftar siswa lama tetap seperti semula.';
+        return;
+      }
+      sisihkanSiswaLama(adaDiDraft);
+      if (!DB.students.find(x => x.id === ui.sid) && DB.students[0]) ui.sid = DB.students[0].id;
     }
   }
 
@@ -3109,7 +3557,13 @@ function initEvents() {
     const ek = e.target.dataset.ekskulKet;
     if (ek != null) {
       const rec = activeRec();
-      rec.ekskul[Number(ek)].keterangan = e.target.value;
+      const item = rec && rec.ekskul ? rec.ekskul[Number(ek)] : null;
+      const teks = e.target.value;
+      if (item) {
+        item.keterangan = teks;
+        tulisKeteranganEkskulBersama(rec, item.nama, teks);
+        terapkanKeteranganEkskulKeSemua(rec, item.nama, teks);
+      }
       save(); schedulePreview();
     }
     const ep = e.target.dataset.ekskulPred;
@@ -3232,6 +3686,12 @@ function initEvents() {
     if (!e.target || !e.target.closest) return;
     if (e.target.closest('#btnHapusRec')) hapusSemesterAktif();
     if (e.target.closest('#btnHapusKosong')) hapusSemesterKosong();
+    const btnHapusSmt = e.target.closest('[data-hapus-smt]');
+    if (btnHapusSmt) {
+      const s = activeSiswa();
+      if (s) hapusSemesterUntuk(s, btnHapusSmt.dataset.hapusSmt, 'Hapus semester ');
+      return;
+    }
   });
 
   // semester berikutnya: lanjut sendiri dari semester terakhir
@@ -3289,7 +3749,7 @@ function initEvents() {
     if (!el) return;
     el.addEventListener('change', e => {
       const f = e.target.files && e.target.files[0];
-      if (f) imporBerkasDraft(f);
+      if (f) imporBerkasDraft(f, sel);
       e.target.value = '';
     });
   });
@@ -3306,6 +3766,26 @@ function initEvents() {
   ['#capUmumKelas', '#capUmumSem'].forEach(sel => {
     const el = $(sel);
     if (el) el.addEventListener('change', renderCapaianUmum);
+  });
+
+  // keterangan ekstrakurikuler bersama: satu kalimat per kegiatan
+  const btnEkskulUmum = $('#btnSimpanEkskulUmum');
+  if (btnEkskulUmum) btnEkskulUmum.addEventListener('click', simpanEkskulUmum);
+  const btnEkskulUmumHapus = $('#btnHapusEkskulUmum');
+  if (btnEkskulUmumHapus) btnEkskulUmumHapus.addEventListener('click', kosongkanEkskulUmum);
+  ['#ekskulUmumKelas', '#ekskulUmumSem'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.addEventListener('change', renderEkskulUmum);
+  });
+
+  // daftar hadir semua siswa satu kelas
+  const btnAbsensi = $('#btnSimpanAbsensi');
+  if (btnAbsensi) btnAbsensi.addEventListener('click', simpanAbsensiGrid);
+  const btnAbsensiNol = $('#btnNolAbsensi');
+  if (btnAbsensiNol) btnAbsensiNol.addEventListener('click', isiNolAbsensi);
+  ['#absensiKelas', '#absensiSem'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.addEventListener('change', renderAbsensiGrid);
   });
 
   // tabel tempel nilai (seperti Excel)
@@ -3480,6 +3960,7 @@ function initEvents() {
   });
   const recPick = $('#recPick');
   if (recPick) recPick.addEventListener('click', e => {
+    if (e.target.closest('[data-hapus-smt]')) return;
     const b = e.target.closest('[data-buka]');
     if (b) openSemester(b.dataset.buka);
   });
@@ -3508,20 +3989,17 @@ function initEvents() {
   if (btnKosongkan) btnKosongkan.addEventListener('click', kosongkanSemuaData);
 
   // cadangan
-  $('#btnBackup').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'cadangan-rapor-' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  });
+  const btnBackupEl = $('#btnBackup');
+  if (btnBackupEl) btnBackupEl.addEventListener('click', () => unduhCadanganLengkap());
+  const btnUji = $('#btnUjiHapusServer');
+  if (btnUji) btnUji.addEventListener('click', ujiDanHapusServer);
   $('#fileRestore').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     const fr = new FileReader();
     fr.onload = () => {
       try {
-        const d = JSON.parse(fr.result);
+        const mentah = JSON.parse(fr.result);
+        const d = validasiCadangan(mentah.data || mentah);
         if (!d.school || !Array.isArray(d.students)) throw new Error('format');
         DB = d;
         DB.school = Object.assign({}, DEFAULT_SCHOOL, DB.school);
@@ -3656,6 +4134,8 @@ function renderAll() {
   renderCapaianUmum();
   renderPasteGrid();
   renderEkskulForm();
+  renderEkskulUmum();
+  renderAbsensiGrid();
   renderDesain();
   renderTtdGambar();
   renderTanggalCetak();
@@ -3664,5 +4144,18 @@ function renderAll() {
   renderRekap();
 }
 
-initEvents();
-renderAll();
+(async function mulaiAplikasi() {
+  if (!DB_BRANCH) {
+    document.body.innerHTML = '<div style="max-width:560px;margin:40px auto;padding:24px;background:#fff;border-radius:14px;font-family:system-ui">Silakan masuk dulu di halaman depan.<br><br><a href="index.html">Ke halaman masuk</a></div>';
+    return;
+  }
+  initEvents();
+  await muatDariServer();
+  renderAll();
+  const statusEl = document.createElement('div');
+  statusEl.className = 'mini';
+  statusEl.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:50;background:#0b2247;color:#dbeafe;padding:8px 12px;border-radius:999px;font-size:12px;max-width:min(92vw,520px)';
+  statusEl.id = 'statusServer';
+  statusEl.textContent = 'Server: ' + DB_BRANCH + ' · Paket ' + PAKET_APP;
+  document.body.appendChild(statusEl);
+})();

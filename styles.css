@@ -119,6 +119,10 @@ textarea.plain { font-family: inherit; font-size: 13px; }
 .semester-pick .empty { font-size: 12px; color: var(--muted); }
 .semester-pick.pick-scroll { max-height: 232px; overflow-y: auto; padding: 2px; }
 .sem-pick { display: flex; flex-direction: column; gap: 6px; }
+.sem-pick .sem-row { display: flex; align-items: stretch; gap: 6px; }
+.sem-pick .sem-row > button[data-buka] { flex: 1; min-width: 0; }
+.sem-pick .sem-row.active > button[data-buka] { border-color: var(--accent); background: #f0fdfa; }
+.sem-pick .sem-del { flex: none; width: 36px; display: flex; align-items: center; justify-content: center; color: #b91c1c; font-size: 14px; }
 .sem-pick button {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line);
   border-radius: 8px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600;
@@ -126,6 +130,7 @@ textarea.plain { font-family: inherit; font-size: 13px; }
 }
 .sem-pick button:hover { background: #f8fafc; }
 .sem-pick button.active { border-color: var(--accent); background: #f0fdfa; }
+.sem-pick .sem-row > button[data-buka].active { border-color: var(--accent); background: #f0fdfa; }
 .sem-pick .st { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--muted); }
 .sem-pick .st.isi { color: #0d665f; }
 .sem-pick .empty { font-size: 12px; color: var(--muted); }
