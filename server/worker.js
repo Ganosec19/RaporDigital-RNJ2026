@@ -94,7 +94,7 @@ async function seedUsers(db) {
     ['jakarta', 'Admin Jakarta', 'jakarta', 'admin', 'Jakarta2026!', 'RNJ2026'],
     ['tangerang', 'Admin Tangerang', 'tangerang', 'admin', 'Tangerang2026!', 'RNJtangerang1'],
     ['cikarang', 'Admin Cikarang', 'cikarang', 'admin', 'Cikarang2026!', 'Cikarang2026'],
-    ['depok', 'Admin Depok', 'depok', 'admin', 'Depok2026!', 'DepokRaport1'],
+    ['depok', 'Admin Depok', 'depok', 'admin', 'DepokRaport1'],
   ];
   await db.prepare("UPDATE users SET active=0 WHERE username='pusat'").run().catch(() => {});
   for (const [username, display, branch, role, oldPassword, password] of seed) {
@@ -302,11 +302,20 @@ export default {
       catch (e) { return json({ error: e.message || 'Terjadi kesalahan di server.' }, 500); }
     }
     if (url.pathname === '/rapor.html' || url.pathname === '/rapor') {
-      const assetRes = await env.ASSETS.fetch(new Request(new URL('/rapor.html', request.url).toString(), { method: 'GET' }));
+      let assetRes = await env.ASSETS.fetch(new Request(new URL('/rapor.html', request.url).toString(), { method: 'GET', redirect: 'manual' }));
+      if (!assetRes.ok && (assetRes.status === 307 || assetRes.status === 308)) {
+        const loc = assetRes.headers.get('location');
+        if (loc) {
+          try { assetRes = await env.ASSETS.fetch(new Request(new URL(loc, request.url).toString(), { method: 'GET', redirect: 'manual' })); } catch (e) {}
+        }
+      }
+      if (!assetRes.ok) {
+        try { assetRes = await env.ASSETS.fetch(new Request(new URL('/rapor', request.url).toString(), { method: 'GET', redirect: 'manual' })); } catch (e) {}
+      }
       if (assetRes.ok) {
         let html = await assetRes.text();
         if (!html.includes('rapor-patch.js')) {
-          html = html.replace(/<script src="app\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch.js?v=2"><\/script>');
+          html = html.replace(/<script src="app\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch.js?v=3"><\/script>');
           const hdrs = new Headers(assetRes.headers);
           hdrs.set('cache-control', 'no-store');
           return new Response(html, { status: 200, headers: hdrs });
