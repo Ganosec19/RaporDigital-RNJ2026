@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rapordigital-rnj2026",
+  "main": "server/worker.js",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "."
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_id": "3e26eca5-c9d7-4484-aaf9-0db06ab9117e",
+      "database_name": "rapor-rnj-versi2026"
+    }
+  ]
+}
