@@ -203,7 +203,7 @@ async function handleApi(request, env, path) {
       if (new TextEncoder().encode(text).length > MAX_DB_BYTES) return json({ error: 'Data terlalu besar. Pakai foto yang lebih kecil atau pisahkan per tahun/cabang.' }, 413);
       await db.prepare('INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?) ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by')
         .bind(branch, paket, text, Date.now(), user.id).run();
-      await logActivity(db, user, 'simpan-data', `${branchLabel(branch)} · Paket ${paket} · ${data.students.length} siswa`).run();
+      await logActivity(db, user, 'simpan-data', `${branchLabel(branch)} · Paket ${paket} · ${data.students.length} siswa`);
       return json({ ok: true, updatedAt: Date.now() });
     }
   }
@@ -222,7 +222,80 @@ async function handleApi(request, env, path) {
     const stats = await db.prepare('SELECT branch,COUNT(*) AS paket,MAX(updated_at) AS updated_at FROM app_data GROUP BY branch').all();
     let statRows = stats.results || [];
     if (user.role !== 'pusat') statRows = statRows.filter(s => s.branch === user.branch);
+    return json({ users: rows.map(u => ({ ...u, branchLabel: branchLabel(u.branch) })), data: dataRows.map(d => ({ ...d, branchLabel: branchLabel(d.branch) })), activity: actRows, stats: statRows.map(s => ({ ...s, branchLabel: branchLabel(s.branch) })) });
+  }
+
+  if (request.method === 'POST' && path === '/api/admin/reset-password') {
+    if (!sameOrigin(request)) return json({ error: 'Permintaan tidak sah.' }, 403);
+    const body = await readJson(request).catch(() => ({}));
+    const targetId = Number(body.userId);
+    const password = String(body.password || '');
+    if (!targetId || password.length < 8) return json({ error: 'Kata sandi baru minimal 8 karakter.' }, 400);
+    const target = await db.prepare('SELECT * FROM users WHERE id=?').bind(targetId).first();
+    if (!target) return json({ error: 'Pengguna tidak ditemukan.' }, 404);
+    if (user.role !== 'pusat' && (user.role !== 'admin' || target.branch !== user.branch)) return json({ error: 'Anda tidak berhak mengganti kata sandi ini.' }, 403);
+    const salt = await newSalt();
+    const hash = await hashPassword(password, salt);
+    await db.prepare('UPDATE users SET password_hash=?,salt=?,updated_at=? WHERE id=?')
+        .bind(hash, salt, Date.now(), targetId).run();
+    await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(targetId).run();
+    await logActivity(db, user, 'ganti-sandi', target.username);
     return json({ ok: true });
+  }
+
+  if (request.method === 'POST' && path.startsWith('/api/admin/')) {
+    if (user.role !== 'pusat') return json({ error: 'Khusus proktor pusat.' }, 403);
+    if (!sameOrigin(request)) return json({ error: 'Permintaan tidak sah.' }, 403);
+    const body = await readJson(request).catch(() => ({}));
+    if (path === '/api/admin/users') {
+      const username = String(body.username || '').trim().toLowerCase();
+      const branch = String(body.branch || '').trim();
+      const role = String(body.role || 'guru');
+      const password = String(body.password || '');
+      if (!/^[a-z0-9_.-]{3,40}$/.test(username)) return json({ error: 'Nama pengguna belum benar. Pakai huruf kecil, angka, titik, atau garis hubung. Contoh: asri.jakarta' }, 400);
+      if (!['jakarta','tangerang','cikarang','depok','pusat'].includes(branch)) return json({ error: 'Pilih cabang dulu.' }, 400);
+      if (!['pusat','admin','guru'].includes(role)) return json({ error: 'Pilih peran dulu: guru, admin cabang, atau proktor pusat.' }, 400);
+      if (password.length < 8) return json({ error: 'Kata sandi baru hanya ' + password.length + ' karakter. Harus minimal 8 karakter.' }, 400);
+      const exists = await db.prepare('SELECT id,active FROM users WHERE username=?').bind(username).first();
+      if (exists && exists.active) return json({ error: 'Nama pengguna "' + username + '" sudah dipakai. Pakai nama lain, contoh: ' + username + '.asri' }, 409);
+      if (exists) {
+        const salt2 = await newSalt(); const hash2 = await hashPassword(password, salt2);
+        await db.prepare('UPDATE users SET display_name=?,branch=?,role=?,password_hash=?,salt=?,active=1,updated_at=? WHERE id=?')
+          .bind(String(body.displayName || username), branch, role, hash2, salt2, Date.now(), exists.id).run();
+        await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(exists.id).run();
+        await logActivity(db, user, 'daftar-ulang', username);
+        return json({ ok: true, reused: true });
+      }
+      const salt = await newSalt(); const hash = await hashPassword(password, salt);
+      await db.prepare('INSERT INTO users(username,display_name,branch,role,password_hash,salt,updated_at) VALUES(?,?,?,?,?,?,?)').bind(username, String(body.displayName || username), branch, role, hash, salt, Date.now()).run();
+      await logActivity(db, user, 'buat-pengguna', username);
+      return json({ ok: true });
+    }
+    if (path === '/api/admin/delete-user') {
+      const targetId = Number(body.userId);
+      if (!targetId) return json({ error: 'Pilih akun yang mau dihapus dulu.' }, 400);
+      const target = await db.prepare('SELECT * FROM users WHERE id=?').bind(targetId).first();
+      if (!target) return json({ error: 'Pengguna tidak ditemukan.' }, 404);
+      if (target.id === user.id) return json({ error: 'Akun yang sedang Anda pakai untuk masuk tidak dapat dihapus. Masuk dengan akun proktor lain dulu bila perlu.' }, 400);
+      if (target.role === 'pusat' && target.active) {
+        const others = await db.prepare("SELECT COUNT(*) AS n FROM users WHERE role='pusat' AND active=1 AND id<>?").bind(targetId).first();
+        if (!others || !others.n) return json({ error: 'Ini satu-satunya akun proktor yang aktif. Buat akun proktor baru dulu sebelum menghapus ini.' }, 400);
+      }
+      await db.prepare('UPDATE users SET active=0,updated_at=? WHERE id=?').bind(Date.now(), targetId).run();
+      await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(targetId).run();
+      await logActivity(db, user, 'hapus-akun', target.username);
+      return json({ ok: true, username: target.username });
+    }
+    if (path === '/api/admin/erase') {
+      const branch = String(body.branch || '');
+      const paket = String(body.paket || '');
+      if (!branch || !paketValid(paket)) return json({ error: 'Pilih cabang dan paket dulu.' }, 400);
+      const row = await db.prepare('SELECT data_json FROM app_data WHERE branch=? AND paket=?').bind(branch, paket).first();
+      if (!row) return json({ error: 'Tidak ada data di pilihan itu.' }, 404);
+      await db.prepare('DELETE FROM app_data WHERE branch=? AND paket=?').bind(branch, paket).run();
+      await logActivity(db, user, 'hapus-data-server', `${branchLabel(branch)} · Paket ${paket}`);
+      return json({ ok: true });
+    }
   }
   return json({ error: 'Alamat API tidak ditemukan.' }, 404);
 }
@@ -260,7 +333,7 @@ export default {
         }
         if (!html.includes('rapor-patch-v6tail.js')) {
           if (html.includes('rapor-patch-v5tail.js')) {
-            html = html.replace(/<script src="rapor-patch-v5tail\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch-v5tail.js?v=5"><\/script>');
+            html = html.replace(/<script src="rapor-patch-v5tail\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch-v6tail.js?v=6"><\/script>');
           }
           const hdrs = new Headers(assetRes.headers);
           hdrs.set('cache-control', 'no-store');
