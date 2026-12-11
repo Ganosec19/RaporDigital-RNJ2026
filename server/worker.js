@@ -88,6 +88,7 @@ function publicUser(u) {
   return u ? { id: u.id, username: u.username, displayName: u.display_name, branch: u.branch, branchLabel: branchLabel(u.branch), role: u.role } : null;
 }
 async function seedUsers(db) {
+  // username, nama tampil, cabang, peran, kata sandi lama (untuk migrasi sekali), kata sandi baru
   const seed = [
     ['faisalrnj2026', 'Proktor Pusat', 'pusat', 'pusat', 'Pusat2026!', 'GannosRNJ2026*'],
     ['jakarta', 'Admin Jakarta', 'jakarta', 'admin', 'Jakarta2026!', 'RNJ2026'],
@@ -104,6 +105,7 @@ async function seedUsers(db) {
       await db.prepare('INSERT OR IGNORE INTO users(username,display_name,branch,role,password_hash,salt,updated_at) VALUES(?,?,?,?,?,?,?)')
         .bind(username, display, branch, role, hash, salt, Date.now()).run();
     } else if (oldPassword !== password && await hashPassword(oldPassword, existing.salt) === existing.password_hash) {
+      // migrasi sekali: akun lama yang masih memakai kata sandi awal diganti ke kata sandi baru
       const salt = await newSalt();
       const hash = await hashPassword(password, salt);
       await db.prepare('UPDATE users SET password_hash=?,salt=?,updated_at=? WHERE id=?')
@@ -128,7 +130,8 @@ async function currentUser(request, db) {
   const token = cookieToken(request);
   if (!token) return null;
   const th = await tokenHash(token);
-  const row = await db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id\n    WHERE s.token_hash=? AND s.expires_at>? AND u.active=1`).bind(th, Date.now()).first();
+  const row = await db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id
+    WHERE s.token_hash=? AND s.expires_at>? AND u.active=1`).bind(th, Date.now()).first();
   return row || null;
 }
 async function logActivity(db, user, action, detail = '') {
@@ -192,7 +195,8 @@ async function handleApi(request, env, path) {
       if (!data || !data.school || !Array.isArray(data.students)) return json({ error: 'Data rapor tidak lengkap.' }, 400);
       const text = JSON.stringify(data);
       if (new TextEncoder().encode(text).length > MAX_DB_BYTES) return json({ error: 'Data terlalu besar. Pakai foto yang lebih kecil atau pisahkan per tahun/cabang.' }, 413);
-      await db.prepare(`INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?)\n        ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
+      await db.prepare(`INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?)
+        ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
         .bind(branch, paket, text, Date.now(), user.id).run();
       await logActivity(db, user, 'simpan-data', `${branchLabel(branch)} · Paket ${paket} · ${data.students.length} siswa`);
       return json({ ok: true, updatedAt: Date.now() });
@@ -201,7 +205,7 @@ async function handleApi(request, env, path) {
 
   if (request.method === 'GET' && path === '/api/admin/overview') {
     if (user.role !== 'pusat' && user.role !== 'admin') return json({ error: 'Khusus admin.' }, 403);
-    const users = await db.prepare('SELECT id,username,display_name,branch,role,active,updated_at FROM users ORDER BY branch,role,username').all();
+    const users = await db.prepare('SELECT id,username,display_name,branch,role,active,updated_at FROM users WHERE active=1 ORDER BY branch,role,username').all();
     let rows = users.results || [];
     if (user.role !== 'pusat') rows = rows.filter(u => u.branch === user.branch);
     const data = await db.prepare('SELECT branch,paket,updated_at,updated_by FROM app_data ORDER BY branch,paket').all();
@@ -296,6 +300,19 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       try { return await handleApi(request, env, url.pathname); }
       catch (e) { return json({ error: e.message || 'Terjadi kesalahan di server.' }, 500); }
+    }
+    if (url.pathname === '/rapor.html' || url.pathname === '/rapor') {
+      const assetRes = await env.ASSETS.fetch(new Request(new URL('/rapor.html', request.url).toString(), { method: 'GET' }));
+      if (assetRes.ok) {
+        let html = await assetRes.text();
+        if (!html.includes('rapor-patch.js')) {
+          html = html.replace(/<script src="app\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch.js?v=2"><\/script>');
+          const hdrs = new Headers(assetRes.headers);
+          hdrs.set('cache-control', 'no-store');
+          return new Response(html, { status: 200, headers: hdrs });
+        }
+      }
+      return new Response(assetRes.body, { status: assetRes.status, headers: assetRes.headers });
     }
     if (url.pathname === '/proktor' || url.pathname === '/admin') {
       const proktorUrl = new URL('/proktor.html', request.url);
