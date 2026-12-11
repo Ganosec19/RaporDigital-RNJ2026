@@ -239,7 +239,7 @@ const __unduhBaru = function unduhDraft() {
   try {
     const bytesX = warnaiTabNilai(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), mapel, jmlSemNil, SHEET.nilai);
     const blobX = new Blob([bytesX], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    a.href = URL.createObjectURL(blobX); a.download = namaBerkas; a.click(); URL.revokeObjectURL(a.href);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blobX); a.download = namaBerkas; a.click(); URL.revokeObjectURL(a.href);
   } catch (e) { XLSX.writeFile(wb, namaBerkas); }
   toast('Draft Excel diunduh: Data Siswa, Daftar Nilai (1 siswa 1 baris), Nilai ' + jmlSemNil + ' Semester, Capaian, dan KKM.', 'ok');
 };
