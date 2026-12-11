@@ -57,7 +57,7 @@ const PAKET = {
     kkm: 72,
     umum: [
       ['pabp', 'Pendidikan Agama dan Budi Pekerti'],
-      ['ppkn', 'Pendidikan Pancasila dan Kewarganegaraan'],
+      ['ppkn', 'Pendidikan Kewarganegaraan'],
       ['bindo', 'Bahasa Indonesia'],
       ['mat', 'Matematika'],
       ['sejarah', 'Sejarah Indonesia'],
@@ -73,9 +73,9 @@ const PAKET = {
       ],
     },
     khusus: [
-      ['mancakrida', 'Mancakrida & Kunjungan Museum (Outbond-Outing Class)'],
-      ['wajib', 'Keterampilan Wajib ( SBK, PJOK, Prakarya & Kewirausahaan)'],
-      ['ketpilihan', 'Keterampilan Pilihan ( Olah kata (Word Processing), TIK)'],
+      ['mancakrida', 'Public Speaking (Pemberdayaan)'],
+      ['wajib', 'Keterampilan Wajib (SBK, PJOK, Prakarya & Kewirausahaan)'],
+      ['ketpilihan', 'Teknologi Informasi dan Komunikasi'],
     ],
   },
 
@@ -244,7 +244,7 @@ const CAPAIAN_CIPS = {
   mat: {
     "10|Ganjil": "Peserta ddik dapat menyelesaikan masalah yang berkaitan dengan sistem pertidaksamaan linear dua variabel; menyelesaikan masalah yang berkaitan dengan persamaan dan fungsi kuadrat (termasuk akar imajiner), serta persamaan eksponensial (berbasis/ bilangan pokok sama) dan fungsi eksponensial.",
     "10|Genap": "Peserta didik mampu merepresentasikan dan menginterpretasi data dengan cara menentukan jangkauan kuartil dan interkuartil; membuat dan menginterpretasi diagram box plot dan menggunakannya untuk membandingkan himpunan data; menentukan dan menggunakan dari box plot, histogram dan dot plot sesuai dengan natur (karakteristik) data dan kebutuhan",
-    "11|Ganjil": "Peserta didik dapat menjelaskan barisan dan deret (aritmetika dan geometri), menerapkannya pada beragam masalah terutama masalah bunga tunggal dan majemuk, memodelkan pinjaman dan investasi dengan bunga majemuk dan anuitas, serta menyelidiki (secara numerik atau grafis) pengaruh masing-masing parameter (suku bunga, periode pembayaran) dalam model tersebut",
+    "11|Ganjil": "Peserta didik dapat menjelaskan barisan dan deret (aritmetika dan geometri), menerapkannya pada beragam masalah terutama masalah bunga tunggal dan majemuk, memodelkan pinjaman dan investasi dengan bunga majemuk dan anuitas, serta menyelidiki (secara numerik atau grafis) pengaruh masing-masing parameter (suku bunga, tunggal dan majemuk, memodelkan pinjaman dan investasi dengan bunga majemuk dan anuitas, serta menyelidiki (secara numerik atau grafis) pengaruh masing-masing parameter (suku bunga, periode pembayaran) dalam model tersebut",
     "11|Genap": "Peserta didik dapat menentukan fungsi invers, komposisi fungsi, dan transformasi fungsi untuk memodelkan situasi dunia nyata menggunakan fungsi yang sesuai (linear, kuadrat, eksponensial)",
     "12|Ganjil": "Peserta didik mampu menerapkan, mengidentifikasi dan menjelaskan hubungan antara unsur-unsur lingkaran untuk menyelesaikan masalah.",
     "12|Genap": "",
@@ -324,9 +324,12 @@ const CAPAIAN_CIPS = {
 };
 
 /* Capaian bawaan untuk satu mapel, kelas, dan semester.
-   Hanya untuk paket C-IPS; paket lain mengembalikan teks kosong. */
+   Untuk Paket C (IPS dan IPA) mapel bersama memakai teks yang sama.
+   Mapel pilihan IPA tidak ada di daftar ini, jadi tetap kosong
+   sampai guru mengisinya. */
 function capaianBawaan(paket, key, kelas, semester) {
-  if (paket !== 'C-IPS' || !CAPAIAN_CIPS[key]) return '';
+  if (paket !== 'C-IPS' && paket !== 'C-IPA') return '';
+  if (!CAPAIAN_CIPS[key]) return '';
   const n = nomorKelas(kelas);
   const sm = /genap/i.test(String(semester || '')) ? 'Genap'
     : (/ganjil/i.test(String(semester || '')) ? 'Ganjil' : '');
