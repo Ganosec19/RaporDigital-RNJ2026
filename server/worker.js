@@ -201,7 +201,8 @@ async function handleApi(request, env, path) {
       if (!data || !data.school || !Array.isArray(data.students)) return json({ error: 'Data rapor tidak lengkap.' }, 400);
       const text = JSON.stringify(data);
       if (new TextEncoder().encode(text).length > MAX_DB_BYTES) return json({ error: 'Data terlalu besar. Pakai foto yang lebih kecil atau pisahkan per tahun/cabang.' }, 413);
-      await db.prepare('INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?) ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by')
+      await db.prepare(`INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?)
+        ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
         .bind(branch, paket, text, Date.now(), user.id).run();
       await logActivity(db, user, 'simpan-data', `${branchLabel(branch)} · Paket ${paket} · ${data.students.length} siswa`);
       return json({ ok: true, updatedAt: Date.now() });
@@ -252,7 +253,7 @@ async function handleApi(request, env, path) {
       const branch = String(body.branch || '').trim();
       const role = String(body.role || 'guru');
       const password = String(body.password || '');
-      if (!/^[a-z0-9_.-]{3,40}$/.test(username)) return json({ error: 'Nama pengguna belum benar. Pakai huruf kecil, angka, titik, atau garis hubung. Contoh: asri.jakarta' }, 400);
+            if (!/^[a-z0-9_.-]{3,40}$/.test(username)) return json({ error: 'Nama pengguna belum benar. Pakai huruf kecil, angka, titik, atau garis hubung. Contoh: asri.jakarta' }, 400);
       if (!['jakarta','tangerang','cikarang','depok','pusat'].includes(branch)) return json({ error: 'Pilih cabang dulu.' }, 400);
       if (!['pusat','admin','guru'].includes(role)) return json({ error: 'Pilih peran dulu: guru, admin cabang, atau proktor pusat.' }, 400);
       if (password.length < 8) return json({ error: 'Kata sandi baru hanya ' + password.length + ' karakter. Harus minimal 8 karakter.' }, 400);
@@ -345,9 +346,11 @@ export default {
           if (html.includes('rapor-patch-v7tail.js')) {
             html = html.replace(/<script src="rapor-patch-v7tail\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch-v8tail.js?v=8"><\/script>');
           }
-          const hdrs = new Headers(assetRes.headers);
-          hdrs.set('cache-control', 'no-store');
-          return new Response(html, { status: 200, headers: hdrs });
+        }
+        if (!html.includes('rapor-patch-v9tail.js')) {
+          if (html.includes('rapor-patch-v8tail.js')) {
+            html = html.replace(/<script src="rapor-patch-v8tail\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch-v9tail.js?v=9"><\/script>');
+          }
         }
         const hdrs2 = new Headers(assetRes.headers);
         hdrs2.set('cache-control', 'no-store');
