@@ -170,7 +170,7 @@ async function handleApi(request, env, path) {
     await db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)')
       .bind(await tokenHash(token), user.id, Date.now() + SESSION_MS).run();
     await logActivity(db, user, 'masuk', branchLabel(user.branch));
-    return json({ ok: true });
+    return json({ user: publicUser(user) }, 200, { 'set-cookie': `rapor_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_MS / 1000)}` });
   }
 
   if (request.method === 'POST' && path === '/api/logout') {
@@ -201,7 +201,8 @@ async function handleApi(request, env, path) {
       if (!data || !data.school || !Array.isArray(data.students)) return json({ error: 'Data rapor tidak lengkap.' }, 400);
       const text = JSON.stringify(data);
       if (new TextEncoder().encode(text).length > MAX_DB_BYTES) return json({ error: 'Data terlalu besar. Pakai foto yang lebih kecil atau pisahkan per tahun/cabang.' }, 413);
-      await db.prepare(`INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?)`)
+      await db.prepare(`INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?)
+        ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
         .bind(branch, paket, text, Date.now(), user.id).run();
       await logActivity(db, user, 'simpan-data', `${branchLabel(branch)} · Paket ${paket} · ${data.students.length} siswa`);
       return json({ ok: true, updatedAt: Date.now() });
@@ -210,12 +211,12 @@ async function handleApi(request, env, path) {
 
   if (request.method === 'GET' && path === '/api/admin/overview') {
     if (user.role !== 'pusat' && user.role !== 'admin') return json({ error: 'Khusus admin.' }, 403);
-    const data = await db.prepare('SELECT branch,paket,updated_at,updated_by FROM app_data ORDER BY branch,paket').all();
-    let dataRows = data.results || [];
-    if (user.role !== 'pusat') dataRows = dataRows.filter(d => d.branch === user.branch);
     const users = await db.prepare('SELECT id,username,display_name,branch,role,active,updated_at FROM users WHERE active=1 ORDER BY branch,role,username').all();
     let rows = users.results || [];
     if (user.role !== 'pusat') rows = rows.filter(u => u.branch === user.branch);
+    const data = await db.prepare('SELECT branch,paket,updated_at,updated_by FROM app_data ORDER BY branch,paket').all();
+    let dataRows = data.results || [];
+    if (user.role !== 'pusat') dataRows = dataRows.filter(d => d.branch === user.branch);
     const acts = await db.prepare('SELECT a.*,u.username,u.display_name FROM activity a JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 80').all();
     let actRows = acts.results || [];
     if (user.role !== 'pusat') actRows = actRows.filter(a => a.branch === user.branch);
@@ -236,7 +237,8 @@ async function handleApi(request, env, path) {
     if (user.role !== 'pusat' && (user.role !== 'admin' || target.branch !== user.branch)) return json({ error: 'Anda tidak berhak mengganti kata sandi ini.' }, 403);
     const salt = await newSalt();
     const hash = await hashPassword(password, salt);
-    await db.prepare('UPDATE users SET password_hash=?,salt=?,updated_at=? WHERE id=?').bind(hash, salt, Date.now(), targetId).run();
+    await db.prepare('UPDATE users SET password_hash=?,salt=?,updated_at=? WHERE id=?')
+        .bind(hash, salt, Date.now(), targetId).run();
     await db.prepare('DELETE FROM sessions WHERE user_id=?').bind(targetId).run();
     await logActivity(db, user, 'ganti-sandi', target.username);
     return json({ ok: true });
@@ -288,7 +290,6 @@ async function handleApi(request, env, path) {
     if (path === '/api/admin/erase') {
       const branch = String(body.branch || '');
       const paket = String(body.paket || '');
-      if (!branch || !paketValid(paket)) return json({ error: 'Tidak ada data di pilihan itu.' }, 404);
       if (!branch || !paketValid(paket)) return json({ error: 'Pilih cabang dan paket dulu.' }, 400);
       const row = await db.prepare('SELECT data_json FROM app_data WHERE branch=? AND paket=?').bind(branch, paket).first();
       if (!row) return json({ error: 'Tidak ada data di pilihan itu.' }, 404);
@@ -336,7 +337,7 @@ export default {
     if (url.pathname === '/proktor' || url.pathname === '/admin') {
       const proktorUrl = new URL('/proktor.html', request.url);
       const assetRes = await env.ASSETS.fetch(new Request(proktorUrl.toString(), { method: request.method, headers: request.headers }));
-      return new Response(assetRes.body, { status: assetUrl ? assetUrl : '' , headers: assetRes.headers });
+      return new Response(assetRes.body, { status: assetRes.status, headers: assetRes.headers });
     }
     return env.ASSETS.fetch(request);
   },
