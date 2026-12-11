@@ -335,6 +335,11 @@ export default {
           if (html.includes('rapor-patch-v5tail.js')) {
             html = html.replace(/<script src="rapor-patch-v5tail\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch-v6tail.js?v=6"><\/script>');
           }
+        }
+        if (!html.includes('rapor-patch-v7tail.js')) {
+          if (html.includes('rapor-patch-v6tail.js')) {
+            html = html.replace(/<script src="rapor-patch-v6tail\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch-v7tail.js?v=7"><\/script>');
+          }
           const hdrs = new Headers(assetRes.headers);
           hdrs.set('cache-control', 'no-store');
           return new Response(html, { status: 200, headers: hdrs });
