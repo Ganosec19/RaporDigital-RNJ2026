@@ -325,12 +325,19 @@ export default {
       if (!assetRes) return new Response('Halaman rapor tidak ditemukan di server.', { status: 404 });
       if (assetRes.ok) {
         let html = await assetRes.text();
-        if (!html.includes('rapor-patch.js')) {
-          html = html.replace(/<script src="app\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch.js?v=4"><\/script>\n<script src="rapor-patch-v5tail.js?v=5"><\/script>');
+        if (!html.includes('rapor-patch-v5tail.js')) {
+          if (html.includes('rapor-patch.js')) {
+            html = html.replace(/<script src="rapor-patch\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch-v5tail.js?v=5"><\/script>');
+          } else {
+            html = html.replace(/<script src="app\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch.js?v=4"><\/script>\n<script src="rapor-patch-v5tail.js?v=5"><\/script>');
+          }
           const hdrs = new Headers(assetRes.headers);
           hdrs.set('cache-control', 'no-store');
           return new Response(html, { status: 200, headers: hdrs });
         }
+        const hdrs2 = new Headers(assetRes.headers);
+        hdrs2.set('cache-control', 'no-store');
+        return new Response(html, { status: 200, headers: hdrs2 });
       }
       return new Response(assetRes.body, { status: assetRes.status, headers: assetRes.headers });
     }
