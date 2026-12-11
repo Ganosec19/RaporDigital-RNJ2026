@@ -13,6 +13,8 @@
   input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid #33548f;background:#0d1b3d;color:#fff;font-size:15px;margin-bottom:12px}
   button{background:#1d4ed8;color:#fff;border:0;border-radius:9px;padding:11px 18px;font-size:14px;cursor:pointer;font-weight:600}
   button.abu{background:#22335c} button:hover{filter:brightness(1.15)}
+  button.merah{background:#7f1d2d} button:disabled{opacity:.55}
+  .tombol-akun{display:flex;gap:8px;flex-wrap:wrap}
   .pesan{display:none;background:#3b1220;border:1px solid #8b2e4a;color:#ffd7e0;padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:14px}
   .pesan.tampil{display:block}
   .baris-akun{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid #274a8f;border-radius:10px;padding:11px 12px;margin-bottom:8px;background:#0d1b3d}
@@ -117,7 +119,7 @@
     try{
       var d = await api('/api/admin/overview');
       document.getElementById('daftarAkun').innerHTML = d.users.length ? d.users.map(function(u){
-        return '<div class="baris-akun"><span><b>'+u.username+'</b> · '+(u.display_name||'')+'<br><small>'+u.branchLabel+' · '+u.role+(u.active?'':' · nonaktif')+'</small></span><button type="button" data-reset-user="'+u.id+'" data-reset-name="'+u.username+'">Ganti sandi</button></div>';
+        return '<div class="baris-akun"><span><b>'+u.username+'</b> · '+(u.display_name||'')+'<br><small>'+u.branchLabel+' · '+u.role+(u.active?'':' · nonaktif')+'</small></span><span class="tombol-akun"><button type="button" data-reset-user="'+u.id+'" data-reset-name="'+u.username+'">Ganti sandi</button><button type="button" class="merah" data-del-user="'+u.id+'" data-del-name="'+u.username+'">Hapus akun</button></span></div>';
       }).join('') : '<p class="ket">Tidak ada akun.</p>';
       document.getElementById('daftarData').innerHTML = d.data.length ? d.data.map(function(x){
         return '<div class="data-box">'+x.branchLabel+' · Paket '+x.paket+'<br><small>Terakhir disimpan: '+(x.updated_at?new Date(x.updated_at).toLocaleString('id-ID'):'-')+'</small></div>';
@@ -125,7 +127,16 @@
       document.getElementById('daftarAktivitas').innerHTML = d.activity.length ? d.activity.map(function(a){
         return '<div class="aktivitas"><b>'+a.username+'</b> · '+a.action+(a.detail?' — '+a.detail:'')+'<br><small>'+new Date(a.created_at).toLocaleString('id-ID')+'</small></div>';
       }).join('') : '<p class="ket">Belum ada aktivitas.</p>';
-      info.textContent = 'Panel dimuat. Pilih “Ganti sandi” pada akun yang perlu diganti.';
+      info.textContent = 'Panel dimuat. Pilih “Ganti sandi” untuk mengganti sandi, atau “Hapus akun” untuk menonaktifkan akun dan mendaftarkan ulang nama yang sama.';
+      document.querySelectorAll('[data-del-user]').forEach(function(btn){
+        btn.addEventListener('click', async function(){
+          var nama = btn.dataset.delName;
+          if(!confirm('Hapus akun "'+nama+'"?\n\nAkun ini tidak bisa masuk lagi. Nama penggunanya bebas dipakai untuk mendaftarkan akun baru di bawah. Data rapor di server TIDAK ikut terhapus.')) return;
+          btn.disabled = true;
+          try{ await api('/api/admin/delete-user',{method:'POST',body:JSON.stringify({userId:Number(btn.dataset.delUser)})}); alert('Akun '+nama+' sudah dihapus. Anda sekarang bisa mendaftarkan ulang nama itu di “Buat Pengguna Baru” bila perlu.'); muatPanel(); }
+          catch(e){ alert(e.message); btn.disabled = false; }
+        });
+      });
       document.querySelectorAll('[data-reset-user]').forEach(function(btn){
         btn.addEventListener('click', async function(){
           var pass = prompt('Kata sandi baru untuk '+btn.dataset.resetName+'.\nMinimal 8 karakter. Huruf yang Anda ketik terlihat di kotak ini.');
