@@ -4,7 +4,9 @@
   "main": "server/worker.js",
   "compatibility_date": "2025-01-01",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/rapor", "/rapor.html", "/api/*"]
   },
   "d1_databases": [
     {
