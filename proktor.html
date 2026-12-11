@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proktor — Rapor Digital PKBM</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0b1530;color:#e8eef8}
+  .wrap{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:24px;margin:0 0 6px} .ket{color:#aebfd6;font-size:14px;line-height:1.6;margin:0 0 18px}
+  .kartu{background:#111f42;border:1px solid #274a8f;border-radius:14px;padding:18px;margin-bottom:16px}
+  label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9db4d8;margin-bottom:6px}
+  input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid #33548f;background:#0d1b3d;color:#fff;font-size:15px;margin-bottom:12px}
+  button{background:#1d4ed8;color:#fff;border:0;border-radius:9px;padding:11px 18px;font-size:14px;cursor:pointer;font-weight:600}
+  button.abu{background:#22335c} button:hover{filter:brightness(1.15)}
+  .pesan{display:none;background:#3b1220;border:1px solid #8b2e4a;color:#ffd7e0;padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:14px}
+  .pesan.tampil{display:block}
+  .baris-akun{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid #274a8f;border-radius:10px;padding:11px 12px;margin-bottom:8px;background:#0d1b3d}
+  .baris-akun small{color:#9db4d8}
+  .data-box{border:1px solid #274a8f;border-radius:10px;padding:11px 12px;margin-bottom:8px;background:#0d1b3d}
+  .data-box small,.aktivitas small{color:#9db4d8}
+  .aktivitas{font-size:14px;border-bottom:1px solid #274a8f;padding-bottom:6px;margin-bottom:6px}
+  h2{font-size:18px;margin:0 0 10px} h3{font-size:15px;margin:18px 0 8px}
+  .tersembunyi{display:none!important}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Panel Proktor</h1>
+  <p class="ket">Halaman ini khusus untuk proktor. Guru dan tenaga pendidikan tidak memakai halaman ini. Mereka memakai halaman rapor biasa.</p>
+
+  <div class="kartu" id="kartuMasuk">
+    <div class="pesan" id="pesan"></div>
+    <form id="formLogin" autocomplete="off">
+      <label for="user">Nama Pengguna</label>
+      <input id="user" placeholder="Nama pengguna Anda" required>
+      <label for="sandi">Kata Sandi</label>
+      <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px">
+        <input id="sandi" type="password" placeholder="••••••••" required style="flex:1;margin-bottom:0">
+        <button type="button" class="abu" id="btnLihatSandi">Lihat</button>
+      </div>
+      <button type="submit" id="btnMasuk">Masuk sebagai Proktor</button>
+    </form>
+    <p class="ket" style="margin:12px 0 0">Masuk dengan akun yang diberikan kepada Anda.</p>
+  </div>
+
+  <div id="isiProktor" class="tersembunyi">
+    <div class="kartu">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+        <div><strong id="siapa"></strong><br><small id="cabangSaya" style="color:#9db4d8"></small></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="abu" id="btnMuat" type="button">Muat ulang panel</button>
+          <button class="abu" id="btnKeluar" type="button">Keluar</button>
+        </div>
+      </div>
+      <p class="ket" id="info" style="margin:12px 0 0">Klik “Muat ulang panel” bila daftar belum tampil. Pilih “Ganti sandi” pada akun yang perlu diganti.</p>
+    </div>
+
+    <div class="kartu">
+      <h2>Daftar Akun</h2>
+      <div id="daftarAkun"><p class="ket">Belum dimuat.</p></div>
+    </div>
+
+    <div class="kartu">
+      <h2>Data Tersimpan di Server</h2>
+      <div id="daftarData"><p class="ket">Belum dimuat.</p></div>
+      <h3>Aktivitas Terakhir</h3>
+      <div id="daftarAktivitas"><p class="ket">Belum dimuat.</p></div>
+    </div>
+
+    <div class="kartu" id="kartuBuatPengguna">
+      <h2>Buat Pengguna Baru</h2>
+      <form id="formPenggunaBaru">
+        <div class="grid2">
+          <div><label for="nuUser">Nama pengguna</label><input id="nuUser" placeholder="Nama pengguna baru" required></div>
+          <div><label for="nuNama">Nama tampil</label><input id="nuNama" placeholder="Nama tampil" required></div>
+        </div>
+        <div class="grid2">
+          <div><label for="nuBranch">Cabang</label>
+            <select id="nuBranch"><option value="jakarta">Jakarta</option><option value="tangerang">Tangerang</option><option value="cikarang">Cikarang</option><option value="depok">Depok</option><option value="pusat">Pusat</option></select></div>
+          <div><label for="nuRole">Peran</label>
+            <select id="nuRole"><option value="guru">Guru</option><option value="admin">Admin cabang</option><option value="pusat">Proktor pusat</option></select></div>
+        </div>
+        <label for="nuPass">Kata sandi baru, minimal 8 karakter</label>
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          <input id="nuPass" type="password" placeholder="Kata sandi baru" required style="flex:1;margin-bottom:0">
+          <button type="button" class="abu" id="btnLihatNuPass">Lihat</button>
+        </div>
+        <p class="ket" id="infoPanjangSandi" style="margin:6px 0 10px">Kata sandi: 0 karakter. Minimal 8 karakter.</p>
+        <button type="submit" id="btnBuatPengguna">Buat Pengguna</button>
+      </form>
+      <p class="ket" id="infoBuat" style="margin:12px 0 0"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  var AKUN = null;
+  async function api(path, options){
+    var r = await fetch(path, Object.assign({credentials:'same-origin', headers:{'content-type':'application/json'}}, options||{}));
+    var d = await r.json().catch(function(){ return {}; });
+    if(!r.ok) throw new Error(d.error || 'Server belum dapat dihubungi.');
+    return d;
+  }
+  function tampilMasuk(){ document.getElementById('kartuMasuk').classList.remove('tersembunyi'); document.getElementById('isiProktor').classList.add('tersembunyi'); }
+  function tampilIsi(){
+    document.getElementById('kartuMasuk').classList.add('tersembunyi');
+    document.getElementById('isiProktor').classList.remove('tersembunyi');
+    document.getElementById('siapa').textContent = AKUN ? AKUN.displayName : '';
+    document.getElementById('cabangSaya').textContent = AKUN ? AKUN.branchLabel : '';
+    document.getElementById('kartuBuatPengguna').style.display = (AKUN && AKUN.role==='pusat') ? '' : 'none';
+  }
+  async function muatPanel(){
+    var info = document.getElementById('info');
+    info.textContent = 'Memuat panel...';
+    try{
+      var d = await api('/api/admin/overview');
+      document.getElementById('daftarAkun').innerHTML = d.users.length ? d.users.map(function(u){
+        return '<div class="baris-akun"><span><b>'+u.username+'</b> · '+(u.display_name||'')+'<br><small>'+u.branchLabel+' · '+u.role+(u.active?'':' · nonaktif')+'</small></span><button type="button" data-reset-user="'+u.id+'" data-reset-name="'+u.username+'">Ganti sandi</button></div>';
+      }).join('') : '<p class="ket">Tidak ada akun.</p>';
+      document.getElementById('daftarData').innerHTML = d.data.length ? d.data.map(function(x){
+        return '<div class="data-box">'+x.branchLabel+' · Paket '+x.paket+'<br><small>Terakhir disimpan: '+(x.updated_at?new Date(x.updated_at).toLocaleString('id-ID'):'-')+'</small></div>';
+      }).join('') : '<p class="ket">Belum ada data tersimpan di server.</p>';
+      document.getElementById('daftarAktivitas').innerHTML = d.activity.length ? d.activity.map(function(a){
+        return '<div class="aktivitas"><b>'+a.username+'</b> · '+a.action+(a.detail?' — '+a.detail:'')+'<br><small>'+new Date(a.created_at).toLocaleString('id-ID')+'</small></div>';
+      }).join('') : '<p class="ket">Belum ada aktivitas.</p>';
+      info.textContent = 'Panel dimuat. Pilih “Ganti sandi” pada akun yang perlu diganti.';
+      document.querySelectorAll('[data-reset-user]').forEach(function(btn){
+        btn.addEventListener('click', async function(){
+          var pass = prompt('Kata sandi baru untuk '+btn.dataset.resetName+'.\nMinimal 8 karakter. Huruf yang Anda ketik terlihat di kotak ini.');
+          if(!pass) return;
+          try{ await api('/api/admin/reset-password',{method:'POST',body:JSON.stringify({userId:Number(btn.dataset.resetUser),password:pass})}); alert('Kata sandi berhasil diganti. Pengguna itu harus masuk lagi.'); muatPanel(); }
+          catch(e){ alert(e.message); }
+        });
+      });
+    }catch(e){ info.textContent = e.message; }
+  }
+  document.getElementById('formLogin').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var pesan = document.getElementById('pesan');
+    try{
+      var d = await api('/api/login',{method:'POST',body:JSON.stringify({username:document.getElementById('user').value.trim(),password:document.getElementById('sandi').value})});
+      if(d.user.role !== 'pusat'){ await fetch('/api/logout',{method:'POST',credentials:'same-origin'}); throw new Error('Halaman ini khusus proktor pusat. Akun cabang dan guru memakai halaman rapor biasa.'); }
+      AKUN = d.user; pesan.className='pesan'; tampilIsi(); muatPanel();
+    }catch(err){ pesan.className='pesan tampil'; pesan.textContent = err.message; }
+  });
+  document.getElementById('btnMuat').addEventListener('click', muatPanel);
+  document.getElementById('btnKeluar').addEventListener('click', async function(){
+    try{ await fetch('/api/logout',{method:'POST',credentials:'same-origin'}); }catch(e){}
+    AKUN=null; document.getElementById('sandi').value=''; tampilMasuk();
+  });
+  function pasangTombolLihat(inputId, tombolId){
+    var inp = document.getElementById(inputId), btn = document.getElementById(tombolId);
+    if(!inp || !btn) return;
+    btn.addEventListener('click', function(){
+      var terlihat = inp.type === 'text';
+      inp.type = terlihat ? 'password' : 'text';
+      btn.textContent = terlihat ? 'Lihat' : 'Sembunyikan';
+      inp.focus();
+    });
+  }
+  pasangTombolLihat('nuPass','btnLihatNuPass');
+  pasangTombolLihat('sandi','btnLihatSandi');
+  var nuPassEl = document.getElementById('nuPass');
+  function perbaruiInfoSandi(){
+    var n = nuPassEl ? nuPassEl.value.length : 0;
+    var el = document.getElementById('infoPanjangSandi');
+    if(el) el.textContent = n >= 8 ? ('Kata sandi: ' + n + ' karakter. Sudah cukup.') : ('Kata sandi: ' + n + ' karakter. Tambah ' + (8-n) + ' huruf lagi. Minimal 8 karakter.');
+  }
+  if(nuPassEl){ nuPassEl.addEventListener('input', perbaruiInfoSandi); perbaruiInfoSandi(); }
+  document.getElementById('formPenggunaBaru').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var info = document.getElementById('infoBuat');
+    var btn = document.getElementById('btnBuatPengguna');
+    var username = document.getElementById('nuUser').value.trim();
+    var nama = document.getElementById('nuNama').value.trim();
+    var pass = document.getElementById('nuPass').value;
+    if(!username || !nama){ info.textContent = 'Isi nama pengguna dan nama tampil dulu.'; return; }
+    if(pass.length < 8){ info.textContent = 'Kata sandi baru ' + pass.length + ' karakter. Harus minimal 8 karakter. Ketik ulang kata sandinya.'; perbaruiInfoSandi(); return; }
+    btn.disabled = true; info.textContent = 'Membuat pengguna...';
+    try{
+      await api('/api/admin/users',{method:'POST',body:JSON.stringify({username:username,displayName:nama,branch:document.getElementById('nuBranch').value,role:document.getElementById('nuRole').value,password:pass})});
+      info.textContent = 'Berhasil. Pengguna ' + username + ' sudah dibuat. Orang itu sekarang bisa masuk dengan kata sandi yang Anda ketik.';
+      e.target.reset(); perbaruiInfoSandi(); muatPanel();
+    }catch(err){ info.textContent = 'Belum berhasil: ' + err.message; }
+    btn.disabled = false;
+  });
+  (async function(){
+    try{ var d = await api('/api/me'); if(d.user.role==='pusat'){ AKUN=d.user; tampilIsi(); muatPanel(); } else { tampilMasuk(); } }catch(e){ tampilMasuk(); }
+  })();
+</script>
+</body>
+</html>
