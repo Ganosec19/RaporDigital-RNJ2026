@@ -94,7 +94,7 @@ async function seedUsers(db) {
     ['jakarta', 'Admin Jakarta', 'jakarta', 'admin', 'Jakarta2026!', 'RNJ2026'],
     ['tangerang', 'Admin Tangerang', 'tangerang', 'admin', 'Tangerang2026!', 'RNJtangerang1'],
     ['cikarang', 'Admin Cikarang', 'cikarang', 'admin', 'Cikarang2026!', 'Cikarang2026'],
-    ['depok', 'Admin Depok', 'depok', 'admin', 'DepokRaport1'],
+    ['depok', 'Admin Depok', 'depok', 'admin', 'Depok2026!', 'DepokRaport1'],
   ];
   await db.prepare("UPDATE users SET active=0 WHERE username='pusat'").run().catch(() => {});
   for (const [username, display, branch, role, oldPassword, password] of seed) {
@@ -108,6 +108,12 @@ async function seedUsers(db) {
       // migrasi sekali: akun lama yang masih memakai kata sandi awal diganti ke kata sandi baru
       const salt = await newSalt();
       const hash = await hashPassword(password, salt);
+      await db.prepare('UPDATE users SET password_hash=?,salt=?,updated_at=? WHERE id=?')
+        .bind(hash, salt, Date.now(), existing.id).run();
+    } else if (username === 'depok' && await hashPassword('undefined', existing.salt) === existing.password_hash) {
+      // perbaikan sekali: akun depok terlanjur tersimpan dengan kata sandi 'undefined', kembalikan ke kata sandi baru
+      const salt = await newSalt();
+      const hash = await hashPassword('DepokRaport1', salt);
       await db.prepare('UPDATE users SET password_hash=?,salt=?,updated_at=? WHERE id=?')
         .bind(hash, salt, Date.now(), existing.id).run();
     }
@@ -302,16 +308,20 @@ export default {
       catch (e) { return json({ error: e.message || 'Terjadi kesalahan di server.' }, 500); }
     }
     if (url.pathname === '/rapor.html' || url.pathname === '/rapor') {
-      let assetRes = await env.ASSETS.fetch(new Request(new URL('/rapor.html', request.url).toString(), { method: 'GET', redirect: 'manual' }));
-      if (!assetRes.ok && (assetRes.status === 307 || assetRes.status === 308)) {
-        const loc = assetRes.headers.get('location');
-        if (loc) {
-          try { assetRes = await env.ASSETS.fetch(new Request(new URL(loc, request.url).toString(), { method: 'GET', redirect: 'manual' })); } catch (e) {}
-        }
+      const calon = ['/rapor', '/rapor.html'];
+      let assetRes = null;
+      for (const c of calon) {
+        try {
+          const rR = await env.ASSETS.fetch(new Request(new URL(c, request.url).toString(), { method: 'GET', redirect: 'manual' }));
+          if (rR.ok) { assetRes = rR; break; }
+          if ((rR.status === 307 || rR.status === 308) && rR.headers.get('location')) {
+            const loc2 = rR.headers.get('location');
+            const rR2 = await env.ASSETS.fetch(new Request(new URL(loc2, request.url).toString(), { method: 'GET', redirect: 'manual' }));
+            if (rR2.ok) { assetRes = rR2; break; }
+          }
+        } catch (e) {}
       }
-      if (!assetRes.ok) {
-        try { assetRes = await env.ASSETS.fetch(new Request(new URL('/rapor', request.url).toString(), { method: 'GET', redirect: 'manual' })); } catch (e) {}
-      }
+      if (!assetRes) return new Response('Halaman rapor tidak ditemukan di server.', { status: 404 });
       if (assetRes.ok) {
         let html = await assetRes.text();
         if (!html.includes('rapor-patch.js')) {
