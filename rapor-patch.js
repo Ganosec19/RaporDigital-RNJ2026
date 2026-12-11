@@ -239,7 +239,8 @@ const __unduhBaru = function unduhDraft() {
   try {
     const bytesX = warnaiTabNilai(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), mapel, jmlSemNil, SHEET.nilai);
     const blobX = new Blob([bytesX], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blobX); a.download = namaBerkas; a.click(); URL.revokeObjectURL(a.href);
+    const aEl = document.createElement('a');
+    aEl.href = URL.createObjectURL(blobX); aEl.download = namaBerkas; aEl.click(); URL.revokeObjectURL(aEl.href);
   } catch (e) { XLSX.writeFile(wb, namaBerkas); }
   toast('Draft Excel diunduh: Data Siswa, Daftar Nilai (1 siswa 1 baris), Nilai ' + jmlSemNil + ' Semester, Capaian, dan KKM.', 'ok');
 };
@@ -280,3 +281,21 @@ const __imporBaru = function imporNilaiSheet(rows, hasil) {
 }
 window.imporNilai6Sheet = __impor6Baru;
 window.imporNilaiSheet = __imporBaru;
+
+/* Pasang ulang tombol Unduh: pendengar lama terikat ke fungsi lama sebelum patch ini dimuat. */
+(function () {
+  function pasangUlang() {
+    var b = document.getElementById('btnUnduhDraft');
+    if (!b || b.__patchExcelBaru) return false;
+    b.__patchExcelBaru = true;
+    var klon = b.cloneNode(true);
+    klon.__patchExcelBaru = true;
+    klon.addEventListener('click', function () { window.unduhDraft(); });
+    if (b.parentNode) b.parentNode.replaceChild(klon, b);
+    return true;
+  }
+  if (!pasangUlang()) {
+    var __cek = setInterval(function () { if (pasangUlang()) clearInterval(__cek); }, 300);
+    setTimeout(function () { clearInterval(__cek); }, 20000);
+  }
+})();
