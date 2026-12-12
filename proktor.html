@@ -6,31 +6,54 @@
 <title>Proktor — Rapor Digital PKBM</title>
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#0b1530;color:#e8eef8}
-  .wrap{max-width:860px;margin:0 auto;padding:28px 18px 60px}
-  h1{font-size:24px;margin:0 0 6px} .ket{color:#aebfd6;font-size:14px;line-height:1.6;margin:0 0 18px}
+  .wrap{max-width:1120px;margin:0 auto;padding:26px 16px 70px}
+  h1{font-size:24px;margin:0 0 6px} h2{font-size:18px;margin:0 0 10px} h3{font-size:15px;margin:18px 0 8px}
+  .ket{color:#aebfd6;font-size:14px;line-height:1.6;margin:0 0 14px}
   .kartu{background:#111f42;border:1px solid #274a8f;border-radius:14px;padding:18px;margin-bottom:16px}
   label{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9db4d8;margin-bottom:6px}
-  input,select{width:100%;padding:11px 12px;border-radius:9px;border:1px solid #33548f;background:#0d1b3d;color:#fff;font-size:15px;margin-bottom:12px}
-  button{background:#1d4ed8;color:#fff;border:0;border-radius:9px;padding:11px 18px;font-size:14px;cursor:pointer;font-weight:600}
-  button.abu{background:#22335c} button:hover{filter:brightness(1.15)}
-  button.merah{background:#7f1d2d} button:disabled{opacity:.55}
-  .tombol-akun{display:flex;gap:8px;flex-wrap:wrap}
+  input,select{width:100%;padding:10px 12px;border-radius:9px;border:1px solid #33548f;background:#0d1b3d;color:#fff;font-size:15px}
+  button{background:#1d4ed8;color:#fff;border:0;border-radius:9px;padding:10px 16px;font-size:14px;cursor:pointer;font-weight:600}
+  button.abu{background:#22335c} button.merah{background:#7f1d2d} button.hijau{background:#166534} button:hover{filter:brightness(1.15)} button:disabled{opacity:.5;cursor:default}
   .pesan{display:none;background:#3b1220;border:1px solid #8b2e4a;color:#ffd7e0;padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:14px}
   .pesan.tampil{display:block}
   .baris-akun{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid #274a8f;border-radius:10px;padding:11px 12px;margin-bottom:8px;background:#0d1b3d}
-  .baris-akun small{color:#9db4d8}
+  .baris-akun small,.data-box small{color:#9db4d8}
   .data-box{border:1px solid #274a8f;border-radius:10px;padding:11px 12px;margin-bottom:8px;background:#0d1b3d}
-  .data-box small,.aktivitas small{color:#9db4d8}
-  .aktivitas{font-size:14px;border-bottom:1px solid #274a8f;padding-bottom:6px;margin-bottom:6px}
-  h2{font-size:18px;margin:0 0 10px} h3{font-size:15px;margin:18px 0 8px}
   .tersembunyi{display:none!important}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:760px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+  .kepala{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+  .lencana{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle}
+  .lencana.ok{background:#14532d;color:#bbf7d0} .lencana.gagal{background:#7f1d2d;color:#fecdd3}
+  .lencana.info{background:#1e3a8a;color:#bfdbfe} .lencana.merah{background:#7f1d2d;color:#fecdd3}
+  .lencana.kuning{background:#78350f;color:#fde68a} .lencana.hijau{background:#14532d;color:#bbf7d0}
+  .kartu-angka{background:#0d1b3d;border:1px solid #274a8f;border-radius:12px;padding:12px}
+  .kartu-angka b{display:block;font-size:24px;line-height:1.2} .kartu-angka small{color:#9db4d8}
+  .kartu-angka.bahaya{border-color:#a33;background:#2a0f19}
+  .butuh{border:1px solid #8b2e4a;background:#2a0f19;border-radius:12px;padding:11px 13px;margin-bottom:9px}
+  .butuh b{color:#fecdd3} .butuh small{color:#f0b7c4}
+  .sehat{border:1px solid #274a8f;border-radius:12px;padding:11px 13px;margin-bottom:9px;background:#0d1b3d}
+  .sehat.merah{border-color:#a33;background:#2a0f19} .sehat.kuning{border-color:#a16207;background:#251c07} .sehat.hijau{border-color:#166534;background:#0b2416}
+  .sehat ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}
+  table.jurnal{width:100%;border-collapse:collapse;font-size:13px}
+  table.jurnal th,table.jurnal td{border-bottom:1px solid #274a8f;padding:8px 6px;text-align:left;vertical-align:top}
+  table.jurnal th{color:#9db4d8;font-size:11px;text-transform:uppercase;letter-spacing:.06em;position:sticky;top:0;background:#111f42}
+  .gulung{max-height:520px;overflow:auto;border:1px solid #274a8f;border-radius:10px}
+  .alat{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+  .alat>div{flex:1 1 150px}
+  .alat .tetap{flex:0 0 auto}
+  .jurnal-kosong{padding:14px;color:#9db4d8;font-size:14px}
+  .catatan-kaki{color:#91a6c6;font-size:12.5px;line-height:1.6;margin-top:10px}
+  .status-live{font-size:12.5px;color:#9db4d8;display:flex;align-items:center;gap:6px}
+  .titik-live{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block}
+  .titik-live.mati{background:#64748b}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Panel Proktor</h1>
-  <p class="ket">Halaman ini khusus untuk proktor. Guru dan tenaga pendidikan tidak memakai halaman ini. Mereka memakai halaman rapor biasa.</p>
+  <p class="ket">Halaman ini khusus proktor. Di sini terlihat semua langkah guru: yang berhasil, yang gagal, dan titik mana yang perlu dibetulkan.</p>
 
   <div class="kartu" id="kartuMasuk">
     <div class="pesan" id="pesan"></div>
@@ -39,7 +62,7 @@
       <input id="user" placeholder="Nama pengguna Anda" required>
       <label for="sandi">Kata Sandi</label>
       <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px">
-        <input id="sandi" type="password" placeholder="••••••••" required style="flex:1;margin-bottom:0">
+        <input id="sandi" type="password" placeholder="••••••••" required style="flex:1">
         <button type="button" class="abu" id="btnLihatSandi">Lihat</button>
       </div>
       <button type="submit" id="btnMasuk">Masuk sebagai Proktor</button>
@@ -49,14 +72,72 @@
 
   <div id="isiProktor" class="tersembunyi">
     <div class="kartu">
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+      <div class="kepala">
         <div><strong id="siapa"></strong><br><small id="cabangSaya" style="color:#9db4d8"></small></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="abu" id="btnMuat" type="button">Muat ulang panel</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="status-live"><span class="titik-live" id="titikLive"></span><span id="infoLive">Siap</span></span>
+          <button class="abu" id="btnMuat" type="button">Muat ulang</button>
           <button class="abu" id="btnKeluar" type="button">Keluar</button>
         </div>
       </div>
-      <p class="ket" id="info" style="margin:12px 0 0">Klik “Muat ulang panel” bila daftar belum tampil. Pilih “Ganti sandi” pada akun yang perlu diganti.</p>
+      <p class="ket" id="info" style="margin:12px 0 0">Panel memperbarui sendiri setiap 20 detik. Hilangkan centang bila tidak perlu.</p>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;color:#dbe7f7;margin:6px 0 0;font-size:14px">
+        <input type="checkbox" id="autoSegar" checked style="width:auto"> Perbarui otomatis
+      </label>
+    </div>
+
+    <div class="kartu">
+      <div class="grid3">
+        <div class="kartu-angka"><b id="angkaCatatan">–</b><small>Catatan pada penyaring ini</small></div>
+        <div class="kartu-angka bahaya"><b id="angkaGagal">–</b><small>Kejadian gagal, 7 hari terakhir</small></div>
+        <div class="kartu-angka"><b id="angkaMasalah">–</b><small>Paket data bermasalah</small></div>
+      </div>
+    </div>
+
+    <div class="kartu">
+      <h2>Butuh bantuan</h2>
+      <p class="ket" style="margin:0 0 10px">Daftar ini berisi langkah guru yang gagal. Kalimatnya sama dengan yang dilihat guru, jadi penyebabnya langsung ketahuan.</p>
+      <div id="daftarGagal"><p class="ket">Belum dimuat.</p></div>
+    </div>
+
+    <div class="kartu">
+      <h2>Kesehatan Data per Cabang &amp; Paket</h2>
+      <p class="ket" style="margin:0 0 10px">Merah berarti data belum bisa dicetak. Kuning berarti masih bisa dicetak, tetapi ada bagian yang belum lengkap.</p>
+      <div id="daftarSehat"><p class="ket">Belum dimuat.</p></div>
+    </div>
+
+    <div class="kartu">
+      <h2>Rekam Jejak Guru</h2>
+      <div class="alat">
+        <div><label for="fCabang">Cabang</label>
+          <select id="fCabang"><option value="semua">Semua cabang</option><option value="jakarta">Jakarta</option><option value="tangerang">Tangerang</option><option value="cikarang">Cikarang</option><option value="depok">Depok</option><option value="pusat">Pusat</option></select></div>
+        <div><label for="fPaket">Paket</label>
+          <select id="fPaket"><option value="">Semua paket</option><option value="A">A</option><option value="B">B</option><option value="C-IPA">C — IPA</option><option value="C-IPS">C — IPS</option></select></div>
+        <div><label for="fStatus">Jenis</label>
+          <select id="fStatus"><option value="">Semua</option><option value="gagal">Gagal saja</option><option value="ok">Berhasil saja</option><option value="info">Langkah saja</option></select></div>
+        <div><label for="fHari">Waktu</label>
+          <select id="fHari"><option value="0">Semua waktu</option><option value="1">Hari ini (24 jam)</option><option value="7" selected>7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="90">90 hari terakhir</option></select></div>
+        <div><label for="fCari">Cari nama pengguna</label><input id="fCari" placeholder="contoh: asri"></div>
+        <div class="tetap"><button class="abu" type="button" id="btnSaring">Terapkan</button></div>
+      </div>
+      <div class="kepala" style="margin-bottom:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="merah" type="button" id="btnHapusPilih">Hapus catatan terpilih</button>
+          <button class="abu" type="button" id="btnHapusLama">Hapus lebih dari 90 hari</button>
+          <button class="abu" type="button" id="btnHapusSemua">Hapus semua catatan</button>
+        </div>
+        <small id="infoPilih" style="color:#9db4d8">0 dipilih</small>
+      </div>
+      <div class="gulung">
+        <table class="jurnal">
+          <thead><tr>
+            <th style="width:34px"><input type="checkbox" id="pilihSemua" style="width:auto" title="Pilih semua yang tampil"></th>
+            <th style="width:130px">Waktu</th><th>Guru</th><th>Cabang</th><th>Paket</th><th>Langkah</th><th>Keterangan</th>
+          </tr></thead>
+          <tbody id="barisJurnal"><tr><td colspan="7" class="jurnal-kosong">Belum dimuat.</td></tr></tbody>
+        </table>
+      </div>
+      <p class="catatan-kaki">Catatan hanya menyimpan langkah di dalam halaman web: membuka rapor, mengunduh draf, mengunggah Excel, menyimpan ke server, mencetak, dan pesan galat yang muncul. Pekerjaan di berkas Excel sebelum diunggah tidak terlihat.</p>
     </div>
 
     <div class="kartu">
@@ -67,8 +148,6 @@
     <div class="kartu">
       <h2>Data Tersimpan di Server</h2>
       <div id="daftarData"><p class="ket">Belum dimuat.</p></div>
-      <h3>Aktivitas Terakhir</h3>
-      <div id="daftarAktivitas"><p class="ket">Belum dimuat.</p></div>
     </div>
 
     <div class="kartu" id="kartuBuatPengguna">
@@ -86,7 +165,7 @@
         </div>
         <label for="nuPass">Kata sandi baru, minimal 8 karakter</label>
         <div style="display:flex;gap:8px;align-items:flex-start">
-          <input id="nuPass" type="password" placeholder="Kata sandi baru" required style="flex:1;margin-bottom:0">
+          <input id="nuPass" type="password" placeholder="Kata sandi baru" required style="flex:1">
           <button type="button" class="abu" id="btnLihatNuPass">Lihat</button>
         </div>
         <p class="ket" id="infoPanjangSandi" style="margin:6px 0 10px">Kata sandi: 0 karakter. Minimal 8 karakter.</p>
@@ -99,107 +178,285 @@
 
 <script>
   var AKUN = null;
-  async function api(path, options){
-    var r = await fetch(path, Object.assign({credentials:'same-origin', headers:{'content-type':'application/json'}}, options||{}));
-    var d = await r.json().catch(function(){ return {}; });
-    if(!r.ok) throw new Error(d.error || 'Server belum dapat dihubungi.');
+  var JURNAL = { activity: [], total: 0 };
+  var pilihan = {};
+  var timerSegar = null;
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  async function api(path, options) {
+    var r = await fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'content-type': 'application/json' } }, options || {}));
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(d.error || 'Server belum dapat dihubungi.');
     return d;
   }
-  function tampilMasuk(){ document.getElementById('kartuMasuk').classList.remove('tersembunyi'); document.getElementById('isiProktor').classList.add('tersembunyi'); }
-  function tampilIsi(){
+  function waktu(ms) {
+    if (!ms) return '-';
+    return new Date(ms).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function namaAksi(a) {
+    return {
+      'masuk': 'Masuk', 'masuk-gagal': 'Gagal masuk', 'buka-rapor': 'Buka rapor',
+      'unduh-excel': 'Unduh draf Excel', 'unggah-excel': 'Unggah Excel',
+      'simpan-data': 'Simpan data', 'simpan-server': 'Simpan ke server', 'cetak': 'Cetak / PDF',
+      'galat-halaman': 'Galat halaman', 'hapus-catatan': 'Hapus catatan',
+      'ganti-sandi': 'Ganti sandi', 'buat-pengguna': 'Buat pengguna', 'hapus-akun': 'Hapus akun',
+      'hapus-data-server': 'Hapus data server', 'daftar-ulang': 'Daftar ulang akun'
+    }[a] || a;
+  }
+  function lencana(status) {
+    var teks = status === 'gagal' ? 'Gagal' : (status === 'ok' ? 'Berhasil' : 'Langkah');
+    return '<span class="lencana ' + esc(status || 'info') + '">' + teks + '</span>';
+  }
+
+  function tampilMasuk() {
+    document.getElementById('kartuMasuk').classList.remove('tersembunyi');
+    document.getElementById('isiProktor').classList.add('tersembunyi');
+    if (timerSegar) { clearInterval(timerSegar); timerSegar = null; }
+  }
+  function tampilIsi() {
     document.getElementById('kartuMasuk').classList.add('tersembunyi');
     document.getElementById('isiProktor').classList.remove('tersembunyi');
     document.getElementById('siapa').textContent = AKUN ? AKUN.displayName : '';
     document.getElementById('cabangSaya').textContent = AKUN ? AKUN.branchLabel : '';
-    document.getElementById('kartuBuatPengguna').style.display = (AKUN && AKUN.role==='pusat') ? '' : 'none';
+    document.getElementById('kartuBuatPengguna').style.display = (AKUN && AKUN.role === 'pusat') ? '' : 'none';
+    if (!timerSegar) timerSegar = setInterval(function () {
+      if (document.getElementById('autoSegar').checked && !document.hidden) muatSemua(true);
+    }, 20000);
   }
-  async function muatPanel(){
+
+  function saring() {
+    var q = [];
+    var b = document.getElementById('fCabang').value;
+    var p = document.getElementById('fPaket').value;
+    var s = document.getElementById('fStatus').value;
+    var h = document.getElementById('fHari').value;
+    var c = document.getElementById('fCari').value.trim();
+    if (b) q.push('branch=' + encodeURIComponent(b));
+    if (p) q.push('paket=' + encodeURIComponent(p));
+    if (s) q.push('status=' + encodeURIComponent(s));
+    if (h) q.push('days=' + encodeURIComponent(h));
+    if (c) q.push('q=' + encodeURIComponent(c));
+    q.push('limit=200');
+    return q.join('&');
+  }
+
+  function renderJurnal() {
+    var baris = document.getElementById('barisJurnal');
+    var data = JURNAL.activity || [];
+    if (!data.length) {
+      baris.innerHTML = '<tr><td colspan="7" class="jurnal-kosong">Tidak ada catatan pada pilihan ini.</td></tr>';
+    } else {
+      baris.innerHTML = data.map(function (a) {
+        return '<tr>' +
+          '<td><input type="checkbox" data-id="' + a.id + '"' + (pilihan[a.id] ? ' checked' : '') + ' style="width:auto"></td>' +
+          '<td>' + esc(waktu(a.created_at)) + '</td>' +
+          '<td><b>' + esc(a.username) + '</b><br><small style="color:#9db4d8">' + esc(a.display_name || '') + '</small></td>' +
+          '<td>' + esc(({ pusat: 'Pusat', jakarta: 'Jakarta', tangerang: 'Tangerang', cikarang: 'Cikarang', depok: 'Depok' })[a.branch] || a.branch) + '</td>' +
+          '<td>' + esc(a.paket || '–') + '</td>' +
+          '<td>' + lencana(a.status) + '<br><small>' + esc(namaAksi(a.action)) + (a.tahap ? ' · ' + esc(a.tahap) : '') + '</small></td>' +
+          '<td>' + esc(a.detail || '–') + (a.page ? '<br><small style="color:#9db4d8">halaman: ' + esc(a.page) + '</small>' : '') + '</td>' +
+          '</tr>';
+      }).join('');
+    }
+    document.getElementById('angkaCatatan').textContent = Number(JURNAL.total || data.length);
+    document.getElementById('infoPilih').textContent = Object.keys(pilihan).length + ' dipilih';
+    document.getElementById('pilihSemua').checked = data.length > 0 && data.every(function (a) { return pilihan[a.id]; });
+  }
+
+  function renderGagal(daftar) {
+    var wadah = document.getElementById('daftarGagal');
+    var data = (daftar || []).filter(function (a) { return a.status === 'gagal'; });
+    document.getElementById('angkaGagal').textContent = data.length;
+    wadah.innerHTML = data.length ? data.map(function (a) {
+      return '<div class="butuh"><b>' + esc(a.username) + '</b> · ' + esc(waktu(a.created_at)) + ' · Paket ' + esc(a.paket || '–') +
+        '<br>' + esc(namaAksi(a.action)) + (a.tahap ? ' (' + esc(a.tahap) + ')' : '') + ': ' + esc(a.detail || 'tanpa keterangan') +
+        '<br><small>' + esc({ pusat: 'Pusat', jakarta: 'Jakarta', tangerang: 'Tangerang', cikarang: 'Cikarang', depok: 'Depok' }[a.branch] || a.branch || '') + '</small></div>';
+    }).join('') : '<p class="ket" style="margin:0">Tidak ada kegagalan dalam 7 hari terakhir. Bagus.</p>';
+  }
+
+  function renderPeriksa(daftar) {
+    var wadah = document.getElementById('daftarSehat');
+    var data = daftar || [];
+    var masalah = data.filter(function (x) { return x.status !== 'hijau'; }).length;
+    document.getElementById('angkaMasalah').textContent = masalah;
+    if (!data.length) { wadah.innerHTML = '<p class="ket" style="margin:0">Belum ada data tersimpan di server.</p>'; return; }
+    var urut = { merah: 0, kuning: 1, hijau: 2 };
+    wadah.innerHTML = data.slice().sort(function (a, b) { return (urut[a.status] || 0) - (urut[b.status] || 0); }).map(function (x) {
+      var isi = (x.masalah || []).map(function (m) {
+        return '<li><b style="color:' + (m.tingkat === 'merah' ? '#fecdd3' : '#fde68a') + '">' + esc(m.titik) + ':</b> ' + esc(m.pesan) + '</li>';
+      }).join('');
+      return '<div class="sehat ' + esc(x.status) + '">' +
+        '<b>' + esc(x.branchLabel) + ' · Paket ' + esc(x.paket) + '</b> ' + lencana(x.status) +
+        '<br><small style="color:#9db4d8">' + esc(x.ringkas || '') + ' · tersimpan ' + esc(waktu(x.updatedAt)) + '</small>' +
+        (isi ? '<ul>' + isi + '</ul>' : '<div style="font-size:13.5px;margin-top:4px;color:#bbf7d0">Tidak ada masalah. Data siap dicetak.</div>') +
+        '</div>';
+    }).join('');
+  }
+
+  async function muatSemua(diam) {
     var info = document.getElementById('info');
-    info.textContent = 'Memuat panel...';
-    try{
-      var d = await api('/api/admin/overview');
-      var daftarAktif = (d.users||[]).filter(function(u){ return u.active; });
-      document.getElementById('daftarAkun').innerHTML = daftarAktif.length ? daftarAktif.map(function(u){
-        return '<div class="baris-akun"><span><b>'+u.username+'</b> · '+(u.display_name||'')+'<br><small>'+u.branchLabel+' · '+u.role+(u.active?'':' · nonaktif')+'</small></span><span class="tombol-akun"><button type="button" data-reset-user="'+u.id+'" data-reset-name="'+u.username+'">Ganti sandi</button><button type="button" class="merah" data-del-user="'+u.id+'" data-del-name="'+u.username+'">Hapus akun</button></span></div>';
+    var live = document.getElementById('titikLive');
+    if (!diam) info.textContent = 'Memuat panel...';
+    try {
+      var hasil = await Promise.all([
+        api('/api/admin/overview'),
+        api('/api/admin/activity?' + saring()),
+        api('/api/admin/activity?status=gagal&days=7&limit=50'),
+        api('/api/admin/periksa')
+      ]);
+      var d = hasil[0];
+      JURNAL = hasil[1];
+      renderJurnal();
+      renderGagal(hasil[2].activity || []);
+      renderPeriksa(hasil[3].periksa || []);
+      document.getElementById('infoLive').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID');
+      live.classList.remove('mati');
+
+      var daftarAktif = (d.users || []).filter(function (u) { return u.active; });
+      document.getElementById('daftarAkun').innerHTML = daftarAktif.length ? daftarAktif.map(function (u) {
+        return '<div class="baris-akun"><span><b>' + esc(u.username) + '</b> · ' + esc(u.display_name || '') +
+          '<br><small>' + esc(u.branchLabel) + ' · ' + esc(u.role) + '</small></span><span style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<button type="button" data-reset-user="' + u.id + '" data-reset-name="' + esc(u.username) + '">Ganti sandi</button>' +
+          '<button type="button" class="merah" data-del-user="' + u.id + '" data-del-name="' + esc(u.username) + '">Hapus akun</button></span></div>';
       }).join('') : '<p class="ket">Tidak ada akun.</p>';
-      document.getElementById('daftarData').innerHTML = d.data.length ? d.data.map(function(x){
-        return '<div class="data-box">'+x.branchLabel+' · Paket '+x.paket+'<br><small>Terakhir disimpan: '+(x.updated_at?new Date(x.updated_at).toLocaleString('id-ID'):'-')+'</small></div>';
+      pasangTombolAkun();
+
+      document.getElementById('daftarData').innerHTML = d.data.length ? d.data.map(function (x) {
+        return '<div class="data-box">' + esc(x.branchLabel) + ' · Paket ' + esc(x.paket) +
+          '<br><small>Terakhir disimpan: ' + esc(waktu(x.updated_at)) + '</small></div>';
       }).join('') : '<p class="ket">Belum ada data tersimpan di server.</p>';
-      document.getElementById('daftarAktivitas').innerHTML = d.activity.length ? d.activity.map(function(a){
-        return '<div class="aktivitas"><b>'+a.username+'</b> · '+a.action+(a.detail?' — '+a.detail:'')+'<br><small>'+new Date(a.created_at).toLocaleString('id-ID')+'</small></div>';
-      }).join('') : '<p class="ket">Belum ada aktivitas.</p>';
-      info.textContent = 'Panel dimuat. Pilih “Ganti sandi” untuk mengganti sandi, atau “Hapus akun” untuk menonaktifkan akun dan mendaftarkan ulang nama yang sama.';
-      document.querySelectorAll('[data-del-user]').forEach(function(btn){
-        btn.addEventListener('click', async function(){
-          var nama = btn.dataset.delName;
-          if(!confirm('Hapus akun "'+nama+'"?\n\nAkun ini tidak bisa masuk lagi. Nama penggunanya bebas dipakai untuk mendaftarkan akun baru di bawah. Data rapor di server TIDAK ikut terhapus.')) return;
-          btn.disabled = true;
-          try{ await api('/api/admin/delete-user',{method:'POST',body:JSON.stringify({userId:Number(btn.dataset.delUser)})}); alert('Akun '+nama+' sudah dihapus. Anda sekarang bisa mendaftarkan ulang nama itu di “Buat Pengguna Baru” bila perlu.'); muatPanel(); }
-          catch(e){ alert(e.message); btn.disabled = false; }
-        });
-      });
-      document.querySelectorAll('[data-reset-user]').forEach(function(btn){
-        btn.addEventListener('click', async function(){
-          var pass = prompt('Kata sandi baru untuk '+btn.dataset.resetName+'.\nMinimal 8 karakter. Huruf yang Anda ketik terlihat di kotak ini.');
-          if(!pass) return;
-          try{ await api('/api/admin/reset-password',{method:'POST',body:JSON.stringify({userId:Number(btn.dataset.resetUser),password:pass})}); alert('Kata sandi berhasil diganti. Pengguna itu harus masuk lagi.'); muatPanel(); }
-          catch(e){ alert(e.message); }
-        });
-      });
-    }catch(e){ info.textContent = e.message; }
+
+      if (!diam) info.textContent = 'Panel dimuat. Semua langkah guru tampil di rekam jejak di atas.';
+    } catch (e) {
+      info.textContent = e.message;
+      document.getElementById('infoLive').textContent = 'Gagal memperbarui';
+      live.classList.add('mati');
+    }
   }
-  document.getElementById('formLogin').addEventListener('submit', async function(e){
+
+  function pasangTombolAkun() {
+    document.querySelectorAll('[data-del-user]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var nama = btn.dataset.delName;
+        if (!confirm('Hapus akun "' + nama + '"?\n\nAkun ini tidak bisa masuk lagi. Nama penggunanya bebas dipakai untuk mendaftarkan akun baru di bawah. Data rapor di server TIDAK ikut terhapus.')) return;
+        btn.disabled = true;
+        try { await api('/api/admin/delete-user', { method: 'POST', body: JSON.stringify({ userId: Number(btn.dataset.delUser) }) }); alert('Akun ' + nama + ' sudah dihapus.'); muatSemua(true); }
+        catch (e) { alert(e.message); btn.disabled = false; }
+      });
+    });
+    document.querySelectorAll('[data-reset-user]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var pass = prompt('Kata sandi baru untuk ' + btn.dataset.resetName + '.\nMinimal 8 karakter. Huruf yang Anda ketik terlihat di kotak ini.');
+        if (!pass) return;
+        try { await api('/api/admin/reset-password', { method: 'POST', body: JSON.stringify({ userId: Number(btn.dataset.resetUser), password: pass }) }); alert('Kata sandi berhasil diganti. Pengguna itu harus masuk lagi.'); muatSemua(true); }
+        catch (e) { alert(e.message); }
+      });
+    });
+  }
+
+  async function hapusCatatan(isi, pesanKonfirmasi) {
+    if (!confirm(pesanKonfirmasi)) return;
+    try {
+      var d = await api('/api/admin/activity-hapus', { method: 'POST', body: JSON.stringify(isi) });
+      pilihan = {};
+      alert((d.dihapus || 0) + ' catatan dihapus.');
+      muatSemua(true);
+    } catch (e) { alert('Belum berhasil: ' + e.message); }
+  }
+
+  document.getElementById('formLogin').addEventListener('submit', async function (e) {
     e.preventDefault();
     var pesan = document.getElementById('pesan');
-    try{
-      var d = await api('/api/login',{method:'POST',body:JSON.stringify({username:document.getElementById('user').value.trim(),password:document.getElementById('sandi').value})});
-      if(d.user.role !== 'pusat'){ await fetch('/api/logout',{method:'POST',credentials:'same-origin'}); throw new Error('Halaman ini khusus proktor pusat. Akun cabang dan guru memakai halaman rapor biasa.'); }
-      AKUN = d.user; pesan.className='pesan'; tampilIsi(); muatPanel();
-    }catch(err){ pesan.className='pesan tampil'; pesan.textContent = err.message; }
+    try {
+      var d = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: document.getElementById('user').value.trim(), password: document.getElementById('sandi').value }) });
+      if (d.user.role !== 'pusat') { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); throw new Error('Halaman ini khusus proktor pusat. Akun cabang dan guru memakai halaman rapor biasa.'); }
+      AKUN = d.user; pesan.className = 'pesan'; tampilIsi(); muatSemua();
+    } catch (err) { pesan.className = 'pesan tampil'; pesan.textContent = err.message; }
   });
-  document.getElementById('btnMuat').addEventListener('click', muatPanel);
-  document.getElementById('btnKeluar').addEventListener('click', async function(){
-    try{ await fetch('/api/logout',{method:'POST',credentials:'same-origin'}); }catch(e){}
-    AKUN=null; document.getElementById('sandi').value=''; tampilMasuk();
+  document.getElementById('btnMuat').addEventListener('click', function () { muatSemua(); });
+  document.getElementById('btnSaring').addEventListener('click', function () { pilihan = {}; muatSemua(); });
+  document.getElementById('fCari').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); pilihan = {}; muatSemua(); } });
+  document.getElementById('btnKeluar').addEventListener('click', async function () {
+    try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+    AKUN = null; document.getElementById('sandi').value = ''; tampilMasuk();
   });
-  function pasangTombolLihat(inputId, tombolId){
+
+  document.getElementById('barisJurnal').addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el || el.type !== 'checkbox' || !el.dataset.id) return;
+    if (el.checked) pilihan[el.dataset.id] = true; else delete pilihan[el.dataset.id];
+    document.getElementById('infoPilih').textContent = Object.keys(pilihan).length + ' dipilih';
+  });
+  document.getElementById('pilihSemua').addEventListener('change', function (e) {
+    var centang = e.target.checked;
+    (JURNAL.activity || []).forEach(function (a) {
+      if (centang) pilihan[a.id] = true; else delete pilihan[a.id];
+    });
+    renderJurnal();
+  });
+  document.getElementById('btnHapusPilih').addEventListener('click', function () {
+    var ids = Object.keys(pilihan).map(Number);
+    if (!ids.length) { alert('Centang dulu catatan yang mau dihapus.'); return; }
+    hapusCatatan({ ids: ids }, 'Hapus ' + ids.length + ' catatan terpilih? Catatan ini tidak bisa dikembalikan.');
+  });
+  document.getElementById('btnHapusLama').addEventListener('click', function () {
+    hapusCatatan({ before: Date.now() - 90 * 86400000 }, 'Hapus semua catatan yang lebih tua dari 90 hari? Catatan baru tetap disimpan.');
+  });
+  document.getElementById('btnHapusSemua').addEventListener('click', function () {
+    var jawab = prompt('Tindakan ini menghapus SEMUA rekam jejak guru.\nData rapor, akun, dan pengaturan TIDAK ikut terhapus.\n\nKetik HAPUS untuk melanjutkan.');
+    if (String(jawab || '').trim().toUpperCase() !== 'HAPUS') { alert('Dibatalkan. Tidak ada catatan yang dihapus.'); return; }
+    hapusCatatan({ semua: true }, 'Hapus seluruh rekam jejak sekarang?');
+  });
+
+  function pasangTombolLihat(inputId, tombolId) {
     var inp = document.getElementById(inputId), btn = document.getElementById(tombolId);
-    if(!inp || !btn) return;
-    btn.addEventListener('click', function(){
+    if (!inp || !btn) return;
+    btn.addEventListener('click', function () {
       var terlihat = inp.type === 'text';
       inp.type = terlihat ? 'password' : 'text';
       btn.textContent = terlihat ? 'Lihat' : 'Sembunyikan';
       inp.focus();
     });
   }
-  pasangTombolLihat('nuPass','btnLihatNuPass');
-  pasangTombolLihat('sandi','btnLihatSandi');
+  pasangTombolLihat('nuPass', 'btnLihatNuPass');
+  pasangTombolLihat('sandi', 'btnLihatSandi');
+
   var nuPassEl = document.getElementById('nuPass');
-  function perbaruiInfoSandi(){
+  function perbaruiInfoSandi() {
     var n = nuPassEl ? nuPassEl.value.length : 0;
     var el = document.getElementById('infoPanjangSandi');
-    if(el) el.textContent = n >= 8 ? ('Kata sandi: ' + n + ' karakter. Sudah cukup.') : ('Kata sandi: ' + n + ' karakter. Tambah ' + (8-n) + ' huruf lagi. Minimal 8 karakter.');
+    if (el) el.textContent = n >= 8 ? ('Kata sandi: ' + n + ' karakter. Sudah cukup.') : ('Kata sandi: ' + n + ' karakter. Tambah ' + (8 - n) + ' huruf lagi. Minimal 8 karakter.');
   }
-  if(nuPassEl){ nuPassEl.addEventListener('input', perbaruiInfoSandi); perbaruiInfoSandi(); }
-  document.getElementById('formPenggunaBaru').addEventListener('submit', async function(e){
+  if (nuPassEl) { nuPassEl.addEventListener('input', perbaruiInfoSandi); perbaruiInfoSandi(); }
+
+  document.getElementById('formPenggunaBaru').addEventListener('submit', async function (e) {
     e.preventDefault();
     var info = document.getElementById('infoBuat');
     var btn = document.getElementById('btnBuatPengguna');
     var username = document.getElementById('nuUser').value.trim();
     var nama = document.getElementById('nuNama').value.trim();
     var pass = document.getElementById('nuPass').value;
-    if(!username || !nama){ info.textContent = 'Isi nama pengguna dan nama tampil dulu.'; return; }
-    if(pass.length < 8){ info.textContent = 'Kata sandi baru ' + pass.length + ' karakter. Harus minimal 8 karakter. Ketik ulang kata sandinya.'; perbaruiInfoSandi(); return; }
+    if (!username || !nama) { info.textContent = 'Isi nama pengguna dan nama tampil dulu.'; return; }
+    if (pass.length < 8) { info.textContent = 'Kata sandi baru ' + pass.length + ' karakter. Harus minimal 8 karakter. Ketik ulang kata sandinya.'; perbaruiInfoSandi(); return; }
     btn.disabled = true; info.textContent = 'Membuat pengguna...';
-    try{
-      await api('/api/admin/users',{method:'POST',body:JSON.stringify({username:username,displayName:nama,branch:document.getElementById('nuBranch').value,role:document.getElementById('nuRole').value,password:pass})});
-      info.textContent = 'Berhasil. Pengguna ' + username + ' sudah dibuat. Orang itu sekarang bisa masuk dengan kata sandi yang Anda ketik.';
-      e.target.reset(); perbaruiInfoSandi(); muatPanel();
-    }catch(err){ info.textContent = 'Belum berhasil: ' + err.message; }
+    try {
+      await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: username, displayName: nama, branch: document.getElementById('nuBranch').value, role: document.getElementById('nuRole').value, password: pass }) });
+      info.textContent = 'Berhasil. Pengguna ' + username + ' sudah dibuat.';
+      e.target.reset(); perbaruiInfoSandi(); muatSemua(true);
+    } catch (err) { info.textContent = 'Belum berhasil: ' + err.message; }
     btn.disabled = false;
   });
-  (async function(){
-    try{ var d = await api('/api/me'); if(d.user.role==='pusat'){ AKUN=d.user; tampilIsi(); muatPanel(); } else { tampilMasuk(); } }catch(e){ tampilMasuk(); }
+
+  (async function () {
+    try {
+      var d = await api('/api/me');
+      if (d.user.role === 'pusat') { AKUN = d.user; tampilIsi(); muatSemua(); }
+      else { tampilMasuk(); }
+    } catch (e) { tampilMasuk(); }
   })();
 </script>
 </body>
