@@ -1,0 +1,159 @@
+/* =========================================================
+   JURNAL GURU — mencatat langkah guru ke server proktor
+   Dimuat paling akhir. Tidak mengubah tampilan atau data.
+   ========================================================= */
+(function () {
+  'use strict';
+  if (window.__jurnalGuru) return;
+  window.__jurnalGuru = 1;
+
+  var PAKET = (new URLSearchParams(location.search).get('paket') || '').trim();
+  var antre = [];
+  var timer = null;
+  var terakhirSama = {};
+  var simpanSuksesTerakhir = 0;
+
+  function rapi(v, n) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 300);
+  }
+  function tabAktif() {
+    var b = document.querySelector('#nav button.active');
+    return b ? rapi(b.textContent, 40) : '';
+  }
+  function catat(aksi, status, detail, tahap) {
+    try {
+      antre.push({
+        action: rapi(aksi, 40),
+        status: status === 'gagal' ? 'gagal' : (status === 'ok' ? 'ok' : 'info'),
+        detail: rapi(detail, 300),
+        tahap: rapi(tahap || tabAktif(), 40),
+        paket: PAKET,
+        page: 'rapor'
+      });
+      if (antre.length > 50) antre.shift();
+      if (!timer) timer = setTimeout(kirim, 500);
+    } catch (e) {}
+  }
+  function kirim() {
+    timer = null;
+    var isi = antre.splice(0, antre.length);
+    isi.forEach(function (x) {
+      try {
+        fetch('/api/log', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(x),
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) {}
+    });
+  }
+
+  /* ---------- 1. Buka halaman rapor ---------- */
+  try {
+    var kunciBuka = 'jurnalBuka:' + PAKET;
+    var terakhirBuka = Number(sessionStorage.getItem(kunciBuka) || 0);
+    if (!terakhirBuka || Date.now() - terakhirBuka > 30 * 60 * 1000) {
+      sessionStorage.setItem(kunciBuka, String(Date.now()));
+      catat('buka-rapor', 'info', 'Guru membuka halaman rapor' + (PAKET ? ' Paket ' + PAKET : ''), 'Buka halaman');
+    }
+  } catch (e) {}
+
+  /* ---------- 2. Unduh draf Excel ---------- */
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('#btnUnduhDraft, [data-unduh-draft]') : null;
+    if (!btn) return;
+    var tahunEl = document.getElementById('draftTahun');
+    var tahun = tahunEl ? rapi(tahunEl.value, 20) : '';
+    if (typeof window.XLSX === 'undefined') {
+      catat('unduh-excel', 'gagal', 'Pustaka Excel belum termuat. Halaman perlu dimuat ulang.', 'Unduh draf Excel');
+      return;
+    }
+    catat('unduh-excel', 'info', 'Guru menekan unduh draf Excel' + (tahun ? ' untuk tahun ' + tahun : ' (tahun belum diisi)'), 'Unduh draf Excel');
+    setTimeout(function () {
+      catat('unduh-excel', 'ok', 'Draf Excel diunduh' + (tahun ? ' · tahun ' + tahun : ''), 'Unduh draf Excel');
+    }, 1200);
+  }, true);
+
+  /* ---------- 3. Unggah berkas Excel ---------- */
+  document.addEventListener('change', function (ev) {
+    var inp = ev.target;
+    if (!inp || inp.type !== 'file') return;
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    if (!/\.(xlsx|xlsm|xlsb|xls|json|csv|txt)$/i.test(f.name)) {
+      catat('unggah-excel', 'gagal', 'Berkas "' + rapi(f.name, 80) + '" bukan berkas Excel atau cadangan.', 'Unggah Excel');
+      return;
+    }
+    catat('unggah-excel', 'info', 'Guru mengunggah "' + rapi(f.name, 80) + '" (' + Math.round(f.size / 1024) + ' KB)', 'Unggah Excel');
+  }, true);
+
+  /* ---------- 4. Hasil unggah / pesan galat di layar guru ---------- */
+  var terakhirPesan = {};
+  function periksaPesan() {
+    ['statusDraft', 'statusSiswa'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var teks = rapi(el.textContent, 300);
+      if (!teks || teks === terakhirPesan[id]) return;
+      terakhirPesan[id] = teks;
+      var gagal = /err|gagal|tidak|belum|salah|kosong|bukan/i.test(teks) || el.className.indexOf('err') >= 0;
+      catat(gagal ? 'unggah-excel' : 'unggah-excel', gagal ? 'gagal' : 'ok', teks, 'Hasil unggah Excel');
+    });
+  }
+  try {
+    var pengamat = new MutationObserver(function () {
+      clearTimeout(pengamat.__t);
+      pengamat.__t = setTimeout(periksaPesan, 350);
+    });
+    pengamat.observe(document.body, { childList: true, subtree: true, characterData: true });
+  } catch (e) {}
+
+  /* ---------- 5. Simpan ke server ---------- */
+  try {
+    var fetchAsli = window.fetch;
+    if (typeof fetchAsli === 'function') {
+      window.fetch = function (input, init) {
+        var url = typeof input === 'string' ? input : ((input && input.url) || '');
+        var metode = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        var p = fetchAsli.apply(this, arguments);
+        if (metode === 'PUT' && /\/api\/data\//.test(url) && p && p.then) {
+          return p.then(function (r) {
+            if (!r.ok) {
+              r.clone().json().catch(function () { return {}; }).then(function (d) {
+                catat('simpan-server', 'gagal', 'Server menolak simpan (' + r.status + '): ' + rapi((d && d.error) || 'tanpa keterangan', 200), 'Simpan ke server');
+              });
+            } else if (Date.now() - simpanSuksesTerakhir > 10 * 60 * 1000) {
+              simpanSuksesTerakhir = Date.now();
+              catat('simpan-server', 'ok', 'Data tersimpan di server', 'Simpan ke server');
+            }
+            return r;
+          }, function (e) {
+            catat('simpan-server', 'gagal', 'Server tidak dapat dihubungi: ' + rapi((e && e.message) || 'jaringan putus', 160), 'Simpan ke server');
+            throw e;
+          });
+        }
+        return p;
+      };
+    }
+  } catch (e) {}
+
+  /* ---------- 6. Cetak rapor ---------- */
+  try {
+    var cetakAsli = window.print;
+    window.print = function () {
+      catat('cetak', 'info', 'Guru membuka cetak / simpan PDF', 'Cetak');
+      return cetakAsli.apply(window, arguments);
+    };
+  } catch (e) {}
+
+  /* ---------- 7. Galat tak terduga ---------- */
+  window.addEventListener('error', function (ev) {
+    catat('galat-halaman', 'gagal', rapi((ev && ev.message) || 'Galat halaman', 200) + (ev && ev.filename ? ' · ' + rapi(String(ev.filename).split('/').pop(), 60) + ':' + ev.lineno : ''), 'Galat halaman');
+  });
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev && ev.reason;
+    catat('galat-halaman', 'gagal', rapi((r && (r.message || r)) || 'Janji gagal', 200), 'Galat halaman');
+  });
+})();
