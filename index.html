@@ -207,17 +207,20 @@
   .catatan-bawah b { color: var(--emas-muda); font-weight: 600; }
   .catatan-bawah .kop { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--emas); margin-bottom: 6px; }
   footer.kaki {
-    margin-top: 46px; border-top: 1px solid rgba(229, 192, 123, .16); padding: 22px 0 34px;
-    font-size: 11.5px; color: #a4bcdd; line-height: 1.9; text-align: center;
+    position: relative; z-index: 1;
+    margin-top: 46px; border-top: 1px solid rgba(229, 192, 123, .16); padding: 26px 0 38px;
+    font-size: 11.5px; color: #a4bcdd; line-height: 1.75; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
   }
+  footer.kaki .nama-sistem { max-width: 680px; }
   .pembuat {
-    display: inline-flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 16px;
+    display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 12px 18px;
     border: 1px solid rgba(159, 178, 207, .18); border-radius: 12px;
-    background: rgba(14, 42, 86, .45); text-align: left;
+    background: rgba(14, 42, 86, .45); text-align: left; max-width: 520px;
   }
-  .pembuat img { width: 34px; height: 34px; object-fit: contain; flex: 0 0 34px; }
-  .pembuat .ket { font-size: 11px; color: #a4bcdd; line-height: 1.55; }
-  .pembuat .ket b { display: block; font-family: var(--serif); font-size: 12.5px; color: var(--emas-muda); font-weight: 400; letter-spacing: .02em; }
+  .pembuat img { width: 44px; height: 44px; object-fit: contain; flex: 0 0 44px; }
+  .pembuat .ket { font-size: 11.5px; color: #a4bcdd; line-height: 1.55; }
+  .pembuat .ket b { display: block; font-family: var(--serif); font-size: 15px; color: var(--emas-muda); font-weight: 400; letter-spacing: .02em; margin-bottom: 2px; }
   .oleh-kartu {
     margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(159, 178, 207, .16);
     font-size: 10.5px; letter-spacing: .06em; color: #93aecf; text-align: center;
@@ -266,6 +269,8 @@
   }
   @media (max-width: 620px) {
     .kerangka { padding: 0 18px; }
+    footer.kaki .garis-emas { margin: 2px auto; }
+    .pembuat { max-width: 100%; margin-left: 0; margin-right: 0; }
     .kisi { grid-template-columns: 1fr; }
     .sapaan-utama h1 { font-size: 28px; }
     .identitas-sekolah .nama { font-size: 15px; }
@@ -379,7 +384,7 @@
       <a class="kartu-paket" href="rapor.html?paket=B">
         <div class="dalam">
           <div class="atas">
-            <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6.5C10.5 5 8.6 4.5 6 4.5v14c2.6 0 4.5.5 6 2 1.5-1.5 3.4-2 6-2v-14c-2.6 0-4.5.5-6 2Z"/><path d="M12 6.5v14"/></svg></div>
+            <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6.5C10.5 5 8.6 4.5 6 4.5v14c2.6 0 4.5.5 6 2 1.5-1.5 3.4-2 6-2v-14"/></svg></div>
             <div>
               <div class="kode">Paket B</div>
               <div class="nm">Setara SMP</div>
@@ -393,7 +398,7 @@
       <a class="kartu-paket" href="rapor.html?paket=C-IPA">
         <div class="dalam">
           <div class="atas">
-            <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3.5c2.6 2.2 7 4.5 7 9.2 0 4.1-3.1 7.3-7 7.3s-7-3.2-7-7.3c0-4.7 4.4-7 7-9.2Z"/><path d="M12 8.6c1.3 1.2 3.1 2.4 3.1 4.6 0 1.9-1.4 3.4-3.1 3.4s-3.1-1.5-3.1-3.4c0-2.2 1.8-3.4 3.1-4.6Z"/></svg></div>
+            <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3.5c2.6 2.2 7 4.5 7 9.2 0 4.1-3.1 7.3-7 7.3s-7-3.2-7-7.3c0-4.7 4.4-7 7-9.2Z"/><path d="M12 8.6c1.3 1.2 3.1 2.4 3.1 4.6 0 1.9-1.4 3.4-3.1 3.4s-3.1-1.5-3.1-3.4c0-4.7 4.4-7 7-9.2Z"/></svg></div>
             <div>
               <div class="kode">Paket C — IPA</div>
               <div class="nm">Setara SMA</div>
@@ -407,7 +412,7 @@
       <a class="kartu-paket" href="rapor.html?paket=C-IPS">
         <div class="dalam">
           <div class="atas">
-            <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M3.6 9.4h16.8M3.6 14.6h16.8"/><path d="M12 3.5c2.3 2.4 3.4 5.3 3.4 8.5S14.3 18.1 12 20.5c-2.3-2.4-3.4-5.3-3.4-8.5S9.7 5.9 12 3.5Z"/></svg></div>
+            <div class="ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6.5C10.5 5 8.6 4.5 6 4.5v14"/></svg></div>
             <div>
               <div class="kode">Paket C — IPS</div>
               <div class="nm">Setara SMA</div>
@@ -428,7 +433,7 @@
   <footer class="kaki">
     <div class="nm">PKBM Ristek Nusantara Jaya</div>
     <div class="garis-emas"></div>
-    Sistem Rapor Digital — Pendidikan Kesetaraan Paket A, B, dan C
+    <div class="nama-sistem">Sistem Rapor Digital — Pendidikan Kesetaraan Paket A, B, dan C</div>
     <div class="pembuat">
       <img src="watermark.png" alt="Lambang Gannos Digital Indonesia">
       <div class="ket">
@@ -501,5 +506,5 @@
     } catch(e) { tampilkan(false); }
   })();
 </script>
-</body>
+<script src="footer-fix.js?v=1"></script></body>
 </html>
