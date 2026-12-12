@@ -369,4 +369,3 @@ function fitPages(root, reset) {
     }
   });
 }
-
