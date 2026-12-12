@@ -61,6 +61,17 @@ async function ensureSchema(db) {
           db.prepare('ALTER TABLE users_new RENAME TO users'),
         ]);
       }
+      const infoKolom = await db.prepare('PRAGMA table_info(activity)').all().catch(() => null);
+      const punyaKolom = new Set(((infoKolom && infoKolom.results) || []).map(k => k.name));
+      for (const [nama, definisi] of [
+        ['paket', "TEXT NOT NULL DEFAULT ''"],
+        ['tahap', "TEXT NOT NULL DEFAULT ''"],
+        ['status', "TEXT NOT NULL DEFAULT 'ok'"],
+        ['page', "TEXT NOT NULL DEFAULT ''"],
+        ['user_agent', "TEXT NOT NULL DEFAULT ''"],
+      ]) {
+        if (!punyaKolom.has(nama)) await db.prepare('ALTER TABLE activity ADD COLUMN ' + nama + ' ' + definisi).run();
+      }
       await seedUsers(db);
     })();
   }
@@ -140,9 +151,68 @@ async function currentUser(request, db) {
     WHERE s.token_hash=? AND s.expires_at>? AND u.active=1`).bind(th, Date.now()).first();
   return row || null;
 }
-async function logActivity(db, user, action, detail = '') {
-  await db.prepare('INSERT INTO activity(user_id,branch,action,detail,created_at) VALUES(?,?,?,?,?)')
-    .bind(user.id, user.branch, action, String(detail).slice(0, 500), Date.now()).run();
+async function logActivity(db, user, action, detail = '', opt = {}) {
+  await db.prepare('INSERT INTO activity(user_id,branch,action,detail,created_at,paket,tahap,status,page,user_agent) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .bind(user.id, user.branch, action, String(detail).slice(0, 500), Date.now(),
+      String(opt.paket || ''), String(opt.tahap || ''), String(opt.status || 'ok'),
+      String(opt.page || ''), String(opt.userAgent || '')).run();
+}
+
+/* Pemeriksa data: mencari titik yang membuat rapor belum bisa dicetak.
+   Dipakai panel proktor supaya guru langsung tahu bagian mana yang salah. */
+export function periksaData(data, paket) {
+  const masalah = [];
+  const tambah = (tingkat, titik, pesan) => masalah.push({ tingkat, titik, pesan });
+  if (!data || typeof data !== 'object') {
+    tambah('merah', 'Berkas data', 'Data tersimpan belum dapat dibaca. Guru perlu mengunggah ulang berkas Excel.');
+    return { status: 'merah', masalah, ringkas: 'Data tidak terbaca' };
+  }
+  const siswa = Array.isArray(data.students) ? data.students : [];
+  if (!siswa.length) tambah('merah', 'Data Siswa', 'Belum ada satu pun siswa di paket ini.');
+  const sekolah = data.school || {};
+  if (!String(sekolah.namaSekolah || '').trim() || /nama sekolah/i.test(String(sekolah.namaSekolah || ''))) {
+    tambah('merah', 'Sekolah & Tanda Tangan', 'Nama sekolah masih kosong atau masih contoh. Isi dulu sebelum cetak.');
+  }
+  if (!String(sekolah.kepalaSekolah || '').trim() || /nama kepala sekolah/i.test(String(sekolah.kepalaSekolah || ''))) {
+    tambah('kuning', 'Sekolah & Tanda Tangan', 'Nama kepala sekolah belum diisi. Tanda tangan di rapor akan kosong.');
+  }
+  if (!String(sekolah.waliKelas || '').trim() || /nama wali kelas/i.test(String(sekolah.waliKelas || ''))) {
+    tambah('kuning', 'Sekolah & Tanda Tangan', 'Nama wali kelas belum diisi.');
+  }
+  let tanpaNama = 0, tanpaNisn = 0, tanpaSemester = 0, semester = 0;
+  let tanpaNilai = 0, tanpaAbsen = 0, tanpaEkskul = 0, tahunAneh = 0;
+  const nisnDipakai = new Map();
+  for (const s of siswa) {
+    if (!String((s && s.nama) || '').trim()) tanpaNama++;
+    const nn = String((s && (s.nisn || s.nipd)) || '').replace(/\D/g, '');
+    if (!nn) tanpaNisn++;
+    else if (nisnDipakai.has(nn)) nisnDipakai.set(nn, nisnDipakai.get(nn) + 1);
+    else nisnDipakai.set(nn, 1);
+    const records = (s && s.records && typeof s.records === 'object') ? s.records : {};
+    const kunci = Object.keys(records);
+    if (!kunci.length) { tanpaSemester++; continue; }
+    for (const k of kunci) {
+      semester++;
+      const r = records[k] || {};
+      if (!/^\d{4}\/\d{4}\|(Ganjil|Genap)$/.test(k)) tahunAneh++;
+      if (!r.nilai || !Object.keys(r.nilai).length) tanpaNilai++;
+      const abs = r.absensi || {};
+      if (['izin', 'sakit', 'alpa'].some(f => !String(abs[f] == null ? '' : abs[f]).trim() || abs[f] === '-')) tanpaAbsen++;
+      const eks = Array.isArray(r.ekskul) ? r.ekskul : [];
+      if (!eks.some(e => e && String(e.keterangan || '').trim())) tanpaEkskul++;
+    }
+  }
+  const dobel = [...nisnDipakai.values()].filter(n => n > 1).length;
+  if (tanpaNama) tambah('merah', 'Data Siswa', tanpaNama + ' siswa belum punya nama. Nama wajib diisi.');
+  if (tanpaNisn) tambah('kuning', 'Data Siswa', tanpaNisn + ' siswa belum punya NISN atau NIPD.');
+  if (tanpaSemester) tambah('merah', 'Data Siswa', tanpaSemester + ' siswa belum punya semester sama sekali. Isi nilai di tab Nilai.');
+  if (dobel) tambah('merah', 'Data Siswa', dobel + ' nomor NISN/NIPD dipakai lebih dari satu siswa.');
+  if (tahunAneh) tambah('kuning', 'Nilai', tahunAneh + ' kunci semester tidak sesuai format tahun pelajaran (contoh 2025/2026|Ganjil).');
+  if (tanpaNilai) tambah('merah', 'Nilai', tanpaNilai + ' dari ' + semester + ' semester belum punya nilai sama sekali.');
+  if (tanpaAbsen) tambah('kuning', 'Izin / Sakit / Alpa', tanpaAbsen + ' semester belum lengkap izin, sakit, atau alpa.');
+  if (tanpaEkskul) tambah('kuning', 'Ekstrakurikuler', tanpaEkskul + ' semester eksklusifnya belum ada keterangan.');
+  const status = masalah.some(m => m.tingkat === 'merah') ? 'merah' : (masalah.length ? 'kuning' : 'hijau');
+  return { status, masalah, ringkas: siswa.length + ' siswa · ' + semester + ' semester' + (paket ? ' · Paket ' + paket : '') };
 }
 async function readJson(request) {
   const len = Number(request.headers.get('content-length') || 0);
@@ -165,11 +235,16 @@ async function handleApi(request, env, path) {
     const username = String(body.username || '').trim().toLowerCase();
     const password = String(body.password || '');
     const user = await db.prepare('SELECT * FROM users WHERE username=? AND active=1').bind(username).first();
-    if (!user || await hashPassword(password, user.salt) !== user.password_hash) return json({ error: 'Nama pengguna atau kata sandi belum sesuai.' }, 401);
+    if (!user || await hashPassword(password, user.salt) !== user.password_hash) {
+      if (user) {
+        try { await logActivity(db, user, 'masuk-gagal', 'Kata sandi salah', { status: 'gagal', page: 'masuk', userAgent: request.headers.get('User-Agent') || '' }); } catch (e) {}
+      }
+      return json({ error: 'Nama pengguna atau kata sandi belum sesuai.' }, 401);
+    }
     const token = randomToken();
     await db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)')
       .bind(await tokenHash(token), user.id, Date.now() + SESSION_MS).run();
-    await logActivity(db, user, 'masuk', branchLabel(user.branch));
+    await logActivity(db, user, 'masuk', branchLabel(user.branch), { page: 'masuk', userAgent: request.headers.get('User-Agent') || '' });
     return json({ user: publicUser(user) }, 200, { 'set-cookie': `rapor_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_MS / 1000)}` });
   }
 
@@ -183,6 +258,86 @@ async function handleApi(request, env, path) {
   if (!user) return json({ error: 'Silakan masuk dulu.' }, 401);
 
   if (request.method === 'GET' && path === '/api/me') return json({ user: publicUser(user) });
+
+  if (request.method === 'POST' && path === '/api/log') {
+    if (!sameOrigin(request)) return json({ error: 'Permintaan tidak sah.' }, 403);
+    const body = await readJson(request).catch(() => ({}));
+    const bersih = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+    const action = bersih(body.action, 40);
+    if (!action) return json({ error: 'Nama aksi kosong.' }, 400);
+    const status = ['ok', 'gagal', 'info'].includes(body.status) ? body.status : 'info';
+    await logActivity(db, user, action, bersih(body.detail, 300), {
+      paket: bersih(body.paket, 12), tahap: bersih(body.tahap, 40), status,
+      page: bersih(body.page, 40), userAgent: bersih(request.headers.get('User-Agent') || '', 120)
+    });
+    return json({ ok: true });
+  }
+
+  if (request.method === 'GET' && path === '/api/admin/activity') {
+    if (user.role !== 'pusat' && user.role !== 'admin') return json({ error: 'Khusus admin.' }, 403);
+    const q = new URL(request.url).searchParams;
+    const limit = Math.min(500, Math.max(1, Number(q.get('limit')) || 100));
+    const offset = Math.max(0, Number(q.get('offset')) || 0);
+    const days = Math.max(0, Number(q.get('days')) || 0);
+    const where = [];
+    const args = [];
+    if (user.role !== 'pusat') { where.push('a.branch=?'); args.push(user.branch); }
+    const fBranch = String(q.get('branch') || '').trim();
+    if (fBranch && fBranch !== 'semua' && ['jakarta', 'tangerang', 'cikarang', 'depok', 'pusat'].includes(fBranch)) {
+      where.push('a.branch=?'); args.push(fBranch);
+    }
+    const fPaket = String(q.get('paket') || '').trim();
+    if (paketValid(fPaket)) { where.push('a.paket=?'); args.push(fPaket); }
+    const fStatus = String(q.get('status') || '').trim();
+    if (['ok', 'gagal', 'info'].includes(fStatus)) { where.push('a.status=?'); args.push(fStatus); }
+    const cari = String(q.get('q') || '').trim().toLowerCase();
+    if (cari) { where.push('(LOWER(u.username) LIKE ? OR LOWER(u.display_name) LIKE ?)'); args.push('%' + cari + '%', '%' + cari + '%'); }
+    if (days) { where.push('a.created_at>=?'); args.push(Date.now() - days * 86400000); }
+    const w = where.length ? ' WHERE ' + where.join(' AND ') : '';
+    const rows = await db.prepare('SELECT a.*,u.username,u.display_name FROM activity a JOIN users u ON u.id=a.user_id' + w + ' ORDER BY a.id DESC LIMIT ? OFFSET ?')
+      .bind(...args, limit, offset).all();
+    const total = await db.prepare('SELECT COUNT(*) AS n FROM activity a JOIN users u ON u.id=a.user_id' + w).bind(...args).first();
+    return json({ activity: rows.results || [], total: total ? total.n : 0, limit, offset });
+  }
+
+  if (request.method === 'GET' && path === '/api/admin/periksa') {
+    if (user.role !== 'pusat' && user.role !== 'admin') return json({ error: 'Khusus admin.' }, 403);
+    const rows = await db.prepare('SELECT branch,paket,data_json,updated_at FROM app_data ORDER BY branch,paket').all();
+    const daftar = (rows.results || []).filter(r => user.role === 'pusat' || r.branch === user.branch);
+    const periksa = daftar.map(r => {
+      let data = null;
+      try { data = JSON.parse(r.data_json); } catch (e) {}
+      const hasil = periksaData(data, r.paket);
+      return { branch: r.branch, branchLabel: branchLabel(r.branch), paket: r.paket, updatedAt: r.updated_at, ...hasil };
+    });
+    return json({ periksa });
+  }
+
+  if (request.method === 'POST' && path === '/api/admin/activity-hapus') {
+    if (user.role !== 'pusat') return json({ error: 'Khusus proktor pusat.' }, 403);
+    if (!sameOrigin(request)) return json({ error: 'Permintaan tidak sah.' }, 403);
+    const body = await readJson(request).catch(() => ({}));
+    let dihapus = 0;
+    if (body.semua === true) {
+      const hasil = await db.prepare('DELETE FROM activity').run();
+      dihapus = (hasil.meta && hasil.meta.changes) || 0;
+    } else if (Number(body.before) > 0) {
+      const hasil = await db.prepare('DELETE FROM activity WHERE created_at<?').bind(Number(body.before)).run();
+      dihapus = (hasil.meta && hasil.meta.changes) || 0;
+    } else if (Array.isArray(body.ids) && body.ids.length) {
+      const ids = body.ids.map(Number).filter(x => x > 0).slice(0, 500);
+      if (!ids.length) return json({ error: 'Pilih catatan yang mau dihapus dulu.' }, 400);
+      for (let i = 0; i < ids.length; i += 100) {
+        const bagian = ids.slice(i, i + 100);
+        const hasil = await db.prepare('DELETE FROM activity WHERE id IN (' + bagian.map(() => '?').join(',') + ')').bind(...bagian).run();
+        dihapus += (hasil.meta && hasil.meta.changes) || 0;
+      }
+    } else {
+      return json({ error: 'Tidak ada catatan yang dipilih.' }, 400);
+    }
+    await logActivity(db, user, 'hapus-catatan', dihapus + ' catatan dihapus', { status: 'info', page: 'proktor' });
+    return json({ ok: true, dihapus });
+  }
 
   const dataMatch = path.match(/^\/api\/data\/([^/]+)\/([^/]+)$/);
   if (dataMatch) {
@@ -204,7 +359,7 @@ async function handleApi(request, env, path) {
       await db.prepare(`INSERT INTO app_data(branch,paket,data_json,updated_at,updated_by) VALUES(?,?,?,?,?)
         ON CONFLICT(branch,paket) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at,updated_by=excluded.updated_by`)
         .bind(branch, paket, text, Date.now(), user.id).run();
-      await logActivity(db, user, 'simpan-data', `${branchLabel(branch)} · Paket ${paket} · ${data.students.length} siswa`);
+      await logActivity(db, user, 'simpan-data', `${branchLabel(branch)} · Paket ${paket} · ${data.students.length} siswa`, { paket, page: 'rapor', status: 'ok', userAgent: request.headers.get('User-Agent') || '' });
       return json({ ok: true, updatedAt: Date.now() });
     }
   }
@@ -350,6 +505,11 @@ export default {
         if (!html.includes('rapor-patch-v9tail.js')) {
           if (html.includes('rapor-patch-v8tail.js')) {
             html = html.replace(/<script src="rapor-patch-v8tail\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-patch-v9tail.js?v=9"><\/script>');
+          }
+        }
+        if (!html.includes('rapor-jurnal.js')) {
+          if (html.includes('rapor-patch-v9tail.js')) {
+            html = html.replace(/<script src="rapor-patch-v9tail\.js\?v=[^"]*"><\/script>/, m => m + '\n<script src="rapor-jurnal.js?v=10"><\/script>');
           }
         }
         const hdrs2 = new Headers(assetRes.headers);
