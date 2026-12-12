@@ -157,3 +157,5 @@
     catat('galat-halaman', 'gagal', rapi((r && (r.message || r)) || 'Janji gagal', 200), 'Galat halaman');
   });
 })();
+/* Label server: selalu Server Gannos Indopasifik, kecil mengambang, tidak menghalangi tombol */
+(function(){function s(){try{var e=document.getElementById('statusServer');if(e){var pk=(new URLSearchParams(location.search).get('paket')||'').trim();e.textContent='Server Gannos Indopasifik'+(pk?' \u00b7 Paket '+pk:'');e.style.cssText='position:fixed;left:10px;bottom:10px;z-index:40;pointer-events:none;background:rgba(11,34,71,.82);color:#dbeafe;padding:4px 10px;border-radius:999px;font-size:11px;line-height:1.35;max-width:min(92vw,520px)';}}catch(x){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){s();setTimeout(s,800);});else{s();setTimeout(s,800);}try{new MutationObserver(s).observe(document.body,{childList:true,subtree:true});}catch(e){}})();
