@@ -210,7 +210,7 @@ export function periksaData(data, paket) {
   if (tahunAneh) tambah('kuning', 'Nilai', tahunAneh + ' kunci semester tidak sesuai format tahun pelajaran (contoh 2025/2026|Ganjil).');
   if (tanpaNilai) tambah('merah', 'Nilai', tanpaNilai + ' dari ' + semester + ' semester belum punya nilai sama sekali.');
   if (tanpaAbsen) tambah('kuning', 'Izin / Sakit / Alpa', tanpaAbsen + ' semester belum lengkap izin, sakit, atau alpa.');
-  if (tanpaEkskul) tambah('kuning', 'Ekstrakurikuler', tanpaEkskul + ' semester eksklusifnya belum ada keterangan.');
+  if (tanpaEkskul) tambah('kuning', 'Ekstrakurikuler', tanpaEkskul + ' semester ekskulnya belum ada keterangan.');
   const status = masalah.some(m => m.tingkat === 'merah') ? 'merah' : (masalah.length ? 'kuning' : 'hijau');
   return { status, masalah, ringkas: siswa.length + ' siswa · ' + semester + ' semester' + (paket ? ' · Paket ' + paket : '') };
 }
