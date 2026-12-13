@@ -161,3 +161,19 @@
 (function(){var CSS='position:fixed;left:10px;bottom:10px;z-index:40;pointer-events:none;background:rgba(11,34,71,.82);color:#dbeafe;padding:4px 10px;border-radius:999px;font-size:11px;line-height:1.35;max-width:min(92vw,520px)';function s(){try{var e=document.getElementById('statusServer');if(!e)return;var pk=(new URLSearchParams(location.search).get('paket')||'').trim();var t='Server Gannos Indopasifik'+(pk?' \u00b7 Paket '+pk:'');if(e.textContent!==t)e.textContent=t;if(e.style.cssText!==CSS)e.style.cssText=CSS;}catch(x){}}function pasang(){s();try{new MutationObserver(s).observe(document.body,{childList:true,subtree:true});}catch(e){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){pasang();setTimeout(s,800);});else{pasang();setTimeout(s,800);}})();
 /* Foto siswa: geser dekat tanda tangan kepala sekolah supaya kena stempel */
 (function(){try{var d=document.createElement('style');d.id='fotoPosisiStempel';d.textContent='.diri-bawah{justify-content:flex-end !important;gap:20mm !important}.foto-pas{margin-left:0 !important}';document.head.appendChild(d);}catch(e){}})();
+/* Isian "Diterima di Kelas" tidak dipakai lagi: sembunyikan + perbaiki keterangannya */
+(function(){if(window.__kelasDisembunyikan)return;window.__kelasDisembunyikan=1;
+function p(){try{
+  var i=document.querySelector('input[data-siswa="diterimaKelas"]');
+  if(i){var f=i.closest('.field');if(f&&f.style.display!=='none')f.style.display='none';}
+  var hs=document.querySelectorAll('p.hint, .hint');
+  for(var n=0;n<hs.length;n++){var h=hs[n];
+    if(h.getAttribute('data-kelas-fix'))continue;
+    if(h.textContent.indexOf('Diterima di sekolah ini di Kelas')===-1)continue;
+    h.textContent='Dua kolom di atas mengisi baris \u201cDiterima di sekolah ini sebagai \u2026\u201d di halaman Keterangan Diri: kolom \u201cDiterima Sebagai\u201d menjadi isinya, dan \u201cTanggal Diterima\u201d ditulis \u201cpada tanggal \u2026\u201d. Kosongkan bila belum diisi.';
+    h.setAttribute('data-kelas-fix','1');
+  }
+}catch(e){}}
+function pasang(){p();try{new MutationObserver(function(){if(pasang.t)return;pasang.t=setTimeout(function(){pasang.t=0;p();},150);}).observe(document.body,{childList:true,subtree:true});}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){pasang();setTimeout(p,800);});else{pasang();setTimeout(p,800);}
+})();
