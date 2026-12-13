@@ -57,7 +57,7 @@ const PAKET = {
     kkm: 72,
     umum: [
       ['pabp', 'Pendidikan Agama dan Budi Pekerti'],
-      ['ppkn', 'Pendidikan Pancasila dan Kewarganegaraan'],
+      ['ppkn', 'Pendidikan Kewarganegaraan'],
       ['bindo', 'Bahasa Indonesia'],
       ['mat', 'Matematika'],
       ['sejarah', 'Sejarah Indonesia'],
@@ -73,9 +73,9 @@ const PAKET = {
       ],
     },
     khusus: [
-      ['mancakrida', 'Mancakrida & Kunjungan Museum (Outbond-Outing Class)'],
-      ['wajib', 'Keterampilan Wajib ( SBK, PJOK, Prakarya & Kewirausahaan)'],
-      ['ketpilihan', 'Keterampilan Pilihan ( Olah kata (Word Processing), TIK)'],
+      ['mancakrida', 'Public Speaking (Pemberdayaan)'],
+      ['wajib', 'Keterampilan Wajib (SBK, PJOK, Prakarya & Kewirausahaan)'],
+      ['ketpilihan', 'Teknologi Informasi dan Komunikasi'],
     ],
   },
 
@@ -324,9 +324,12 @@ const CAPAIAN_CIPS = {
 };
 
 /* Capaian bawaan untuk satu mapel, kelas, dan semester.
-   Hanya untuk paket C-IPS; paket lain mengembalikan teks kosong. */
+   Untuk Paket C (IPS dan IPA) mapel bersama memakai teks yang sama.
+   Mapel pilihan IPA tidak ada di daftar ini, jadi tetap kosong
+   sampai guru mengisinya. */
 function capaianBawaan(paket, key, kelas, semester) {
-  if (paket !== 'C-IPS' || !CAPAIAN_CIPS[key]) return '';
+  if (paket !== 'C-IPS' && paket !== 'C-IPA') return '';
+  if (!CAPAIAN_CIPS[key]) return '';
   const n = nomorKelas(kelas);
   const sm = /genap/i.test(String(semester || '')) ? 'Genap'
     : (/ganjil/i.test(String(semester || '')) ? 'Ganjil' : '');

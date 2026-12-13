@@ -706,10 +706,11 @@ function renderSiswaForm() {
 
 /* ---------------- render: semester & nilai ---------------- */
 function renderRecForm() {
-  const s = activeSiswa(); if (!s) return;
+  const s = activeSiswa();
+  renderRecPick();
+  if (!s) return;
   const rec = ensureRecord(s);
   const c = PAKET[paketOf(s)];
-  renderRecPick();
   const namaSem = ((rec.tahun || '') + ' — ' + (rec.semester || '')).replace(/^ — | — $/g, '');
   $('#recForm').innerHTML = '' +
     '<div class="grid2">' +
@@ -820,7 +821,7 @@ function renderNilaiEditor() {
   }).join('');
 
   const infoCap = $('#capaianBawaanInfo');
-  if (infoCap) infoCap.style.display = paketOf(s) === 'C-IPS' ? '' : 'none';
+  if (infoCap) infoCap.style.display = (paketOf(s) === 'C-IPS' || paketOf(s) === 'C-IPA') ? '' : 'none';
 
   $('#nilaiEditor').innerHTML = '<table class="nilai-table">' +
     '<thead><tr><th>Mata Pelajaran</th><th>KKM</th><th>Nilai</th><th>Capaian (singkat, ± 12–30 kata)</th></tr></thead>' +
@@ -2057,6 +2058,187 @@ function tahunSekarang() {
   return (rec && rec.tahun) || '2025/2026';
 }
 
+
+function kolomIdxXlsx(ab) {
+  let n = 0;
+  for (let i = 0; i < ab.length; i++) n = n * 26 + (ab.charCodeAt(i) - 64);
+  return n - 1;
+}
+function indeksKolomXlsx(n) {
+  let s = '';
+  n++;
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+let __tabelCrc32 = null;
+function crc32Xlsx(bytes) {
+  if (!__tabelCrc32) {
+    __tabelCrc32 = [];
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      __tabelCrc32[n] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) crc = __tabelCrc32[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function bacaZipXlsx(bytes) {
+  if (!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes);
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u16 = o => dv.getUint16(o, true), u32 = o => dv.getUint32(o, true);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= 0 && i >= bytes.length - 22 - 65536; i--) {
+    if (u32(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('berkas zip tidak terbaca');
+  const total = u16(eocd + 10);
+  let off = u32(eocd + 16);
+  const entries = [];
+  const td = new TextDecoder();
+  for (let n = 0; n < total; n++) {
+    if (off + 46 > bytes.length || u32(off) !== 0x02014b50) break;
+    const crc = u32(off + 16), csize = u32(off + 20);
+    const nlen = u16(off + 28), xlen = u16(off + 30), clen = u16(off + 32);
+    const lho = u32(off + 42);
+    const name = td.decode(bytes.subarray(off + 46, off + 46 + nlen));
+    if (lho + 30 > bytes.length || u32(lho) !== 0x04034b50) break;
+    const dstart = lho + 30 + u16(lho + 26) + u16(lho + 28);
+    entries.push({ name, crc, data: bytes.slice(dstart, dstart + csize) });
+    off += 46 + nlen + xlen + clen;
+  }
+  return entries;
+}
+function tulisZipXlsx(entries) {
+  const td = new TextEncoder();
+  const u16b = v => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v & 0xFFFF, true); return b; };
+  const u32b = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return b; };
+  const gabung = arr => {
+    let len = 0;
+    arr.forEach(x => { len += x.length; });
+    const out = new Uint8Array(len);
+    let p = 0;
+    arr.forEach(x => { out.set(x, p); p += x.length; });
+    return out;
+  };
+  const tglDos = ((2026 - 1980) << 9) | (12 << 5) | 11;
+  const pusat = [], bagian = [];
+  let offset = 0;
+  entries.forEach(e => {
+    const namaB = td.encode(e.name);
+    const lokal = gabung([u32b(0x04034b50), u16b(20), u16b(0x800), u16b(0), u16b(0), u16b(tglDos),
+      u32b(e.crc), u32b(e.data.length), u32b(e.data.length), u16b(namaB.length), u16b(0), namaB, e.data]);
+    const tengah = gabung([u32b(0x02014b50), u16b(20), u16b(20), u16b(0x800), u16b(0), u16b(0), u16b(tglDos),
+      u32b(e.crc), u32b(e.data.length), u32b(e.data.length), u16b(namaB.length), u16b(0), u16b(0), u16b(0),
+      u16b(0), u32b(0), u32b(offset), namaB]);
+    bagian.push(lokal);
+    pusat.push(tengah);
+    offset += lokal.length;
+  });
+  const cd = gabung(pusat);
+  const akhir = gabung([u32b(0x06054b50), u16b(0), u16b(0), u16b(entries.length), u16b(entries.length),
+    u32b(cd.length), u32b(offset), u16b(0)]);
+  return gabung(bagian.concat([cd, akhir]));
+}
+
+/* Warna berbeda untuk tiap mata pelajaran pada tab "Daftar Nilai".
+   Pustaka Excel gratis tidak menulis warna sel, jadi warna latar
+   ditambahkan langsung ke berkas .xlsx sesudah ditulis: judul mapel
+   (baris 4), nomor semester (baris 6), judul kolom (baris 7), dan
+   seluruh kolom nilai tiap siswa (baris 8 ke bawah). */
+const WARNA_MAPEL = ['DCE6F1', 'FCE4D6', 'E2EFDA', 'FFF2CC', 'E4DFEC', 'F8CBAD', 'DAEEF3', 'FCE4EC', 'E8F5E9', 'FFF3E0', 'E8EAF6', 'F3E5F5'];
+function warnaiTabNilai(bytes, mapel, jmlSem, namaSheet) {
+  const entries = bacaZipXlsx(bytes);
+  const cariEntry = n => entries.find(e => e.name === n);
+  const teksEntry = n => { const e = cariEntry(n); return e ? new TextDecoder().decode(e.data) : ''; };
+  const relMap = {};
+  (teksEntry('xl/_rels/workbook.xml.rels').match(/<Relationship\b[^>]*>/g) || []).forEach(tag => {
+    const id = (tag.match(/Id="([^"]+)"/) || [])[1];
+    const tgt = (tag.match(/Target="([^"]+)"/) || [])[1];
+    if (id && tgt) relMap[id] = tgt.replace(/^\/?xl\//, '');
+  });
+  let pathNilai = '';
+  (teksEntry('xl/workbook.xml').match(/<sheet\b[^>]*>/g) || []).forEach(tag => {
+    if (pathNilai) return;
+    const nm = (tag.match(/name="([^"]+)"/) || [])[1];
+    const rid = (tag.match(/r:id="([^"]+)"/) || [])[1];
+    if (nm === namaSheet && rid && relMap[rid]) pathNilai = relMap[rid];
+  });
+  if (pathNilai && pathNilai.indexOf('xl/') !== 0) pathNilai = 'xl/' + pathNilai;
+  const entNilai = pathNilai ? cariEntry(pathNilai) : null;
+  if (!entNilai) throw new Error('tab nilai tidak ditemukan');
+  const entStyles = cariEntry('xl/styles.xml');
+  if (!entStyles) throw new Error('styles tidak ditemukan');
+
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2">' +
+    '<font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font></fonts>' +
+    '<fills count="' + (2 + mapel.length) + '">' +
+    '<fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+    mapel.map((m, bi) => {
+      const w = WARNA_MAPEL[bi % WARNA_MAPEL.length];
+      return '<fill><patternFill patternType="solid"><fgColor rgb="FF' + w + '"/><bgColor rgb="FF' + w + '"/></patternFill></fill>';
+    }).join('') + '</fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="' + (1 + mapel.length) + '"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>' +
+    mapel.map((m, bi) => '<xf numFmtId="0" fontId="1" fillId="' + (2 + bi) + '" borderId="0" applyFill="1" applyFont="1"/>').join('') +
+    '</cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+  const td = new TextEncoder();
+  entStyles.data = td.encode(stylesXml);
+  entStyles.crc = crc32Xlsx(entStyles.data);
+
+  let xmlNilai = new TextDecoder().decode(entNilai.data);
+  xmlNilai = xmlNilai.replace(/<row r="(\d+)"([^>]*)>([\s\S]*?)<\/row>/g, (utuh, rStr, rowAttrs, isiRow) => {
+    const R = parseInt(rStr, 10);
+    const barisJudul = (R === 4 || R === 6 || R === 7);
+    const barisData = R >= 8;
+    if (!barisJudul && !barisData) return utuh;
+    const selArr = [];
+    isiRow.replace(/<c r="([A-Z]+)(\d+)"[^>]*(?:\/>|>[\s\S]*?<\/c>)/g, sel => { selArr.push(sel); return sel; });
+    if (!selArr.length && !barisData) return utuh;
+    const adaKolom = new Set();
+    const hasilSel = selArr.map(sel => {
+      const mSel = sel.match(/^<c r="([A-Z]+)(\d+)"([^>]*)>/);
+      if (!mSel) return { col: 9999, sel };
+      const col = kolomIdxXlsx(mSel[1]);
+      adaKolom.add(col);
+      if (col < 6) return { col, sel };
+      const bi = Math.floor((col - 6) / jmlSem);
+      if (bi >= mapel.length) return { col, sel };
+      const sBaru = 's="' + (1 + bi) + '"';
+      const selBaru = /\bs="\d+"/.test(sel)
+        ? sel.replace(/\bs="\d+"/, sBaru)
+        : sel.replace(/^(<c r="[A-Z]+\d+")/, '$1 ' + sBaru);
+      return { col, sel: selBaru };
+    });
+    if (barisData) {
+      for (let bi = 0; bi < mapel.length; bi++) {
+        for (let s2 = 0; s2 < jmlSem; s2++) {
+          const col = 6 + bi * jmlSem + s2;
+          if (!adaKolom.has(col)) {
+            hasilSel.push({ col, sel: '<c r="' + indeksKolomXlsx(col) + R + '" s="' + (1 + bi) + '"/>' });
+          }
+        }
+      }
+    }
+    hasilSel.sort((a, b) => a.col - b.col);
+    return '<row r="' + R + '"' + rowAttrs + '>' + hasilSel.map(x => x.sel).join('') + '</row>';
+  });
+  entNilai.data = td.encode(xmlNilai);
+  entNilai.crc = crc32Xlsx(entNilai.data);
+  return tulisZipXlsx(entries);
+}
+
 function tambahSheet(wb, nama, rows, cols, filterRef, merges) {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   if (cols) ws['!cols'] = cols;
@@ -2154,7 +2336,7 @@ function unduhDraft() {
     ['1. Tab "Data Siswa" — pusat data. Semua isian siswa ada di sini: NISN, NIPD, nama, No Rapor, kelas, tingkatan, L/P, tempat & tanggal lahir, agama, anak ke, alamat, telepon, ayah, ibu, wali beserta pekerjaannya, dan baris "diterima di sekolah ini". Kolom Nama wajib terisi.'],
     ['   Isi di sini saja. Saat berkas diunggah kembali, seluruh kolom masuk ke aplikasi. Kolom yang dikosongkan ikut dikosongkan.'],
     ['2. Tab "Nilai 6 Semester" — satu baris per siswa, kolom 1-6 = semester 1 sampai 6. Tahun pelajaran naik otomatis tiap dua semester, kelas ikut naik. Cukup isi angka 0-100 pada semester yang ada; semester kosong tidak dibuat.'],
-    ['3. Tab "Daftar Nilai" — format per tahun: NISN, NIPD, nama, kelas, dan tahun pelajaran sudah terisi. Isi angka di kolom Ganjil dan Genap.'],
+    ['3. Tab "Daftar Nilai" — satu baris per siswa, sama seperti tab Nilai 6 Semester: tiap mata pelajaran punya kolom semester 1 sampai 6 dan warnanya berbeda-beda. Cukup isi Kelas Awal dan Tahun Awal; kelas dan tahun naik otomatis tiap 2 semester.'],
     ['   NISN, NIPD, nama, dan kelas di tab 2, 3, dan 4 terisi sendiri dari tab "Data Siswa". Tulis data siswa HANYA di tab "Data Siswa"; tab lain ikut berubah. Baris kosong tambahan (5 siswa) sudah tersambung, jadi siswa baru di tab "Data Siswa" langsung muncul di tab nilai. Jangan menimpa kolom itu dengan ketikan biasa; siswa ke-6 dan seterusnya: salin baris yang sudah ada (termasuk rumusnya) ke bawah.'],
     ['4. Tab "Capaian" — satu baris per semester: kolom 1 semester, kolom 2 tahun pelajaran, lalu satu kolom per mata pelajaran. Satu kalimat itu dipakai semua siswa pada semester dan tahun itu.'],
     ['5. Tab "KKM" — ubah KKM mata pelajaran bila perlu.'],
@@ -2168,18 +2350,18 @@ function unduhDraft() {
     ['Tahun awal bisa diubah manual di kolom "Tahun Awal" pada baris siswa.'],
     [],
     ['CONTOH ISIAN (tab Daftar Nilai):'],
-    ['NISN', 'Nama', 'Kelas', 'Tahun Pelajaran', 'Matematika — Ganjil', 'Matematika — Genap'],
-    ['0031234567', 'FAISAL FARID', 'X', '2025/2026', '82', '85'],
+    ['NISN', 'Nama', 'Kelas Awal', 'Tahun Awal', 'Matematika — 1', 'Matematika — 2', 'Matematika — 3'],
+    ['0031234567', 'FAISAL FARID', 'X', '2023/2024', '82', '85', '88'],
     [],
     ['CARA MENGISI HEADER RAPOR (otomatis):'],
     ['- Nama sekolah, alamat, NPSN: dari aplikasi (menu Sekolah & Tanda Tangan).'],
     ['- Tanda tangan kepala sekolah, guru, dan stempel: diunggah langsung di menu Sekolah & Tanda Tangan (bukan di Excel ini).'],
     ['- Kelas: kolom Kelas di tiap baris.'],
-    ['- Semester: otomatis dari kolom Ganjil dan Genap.'],
+    ['- Semester: kolom 1 = Ganjil, 2 = Genap, 3 = Ganjil tahun berikutnya, dan seterusnya sampai 6.'],
     ['- Tingkatan: otomatis dari Kelas (kelas 10–11 = Tingkatan 5 / Mahir 1, kelas 12 = Tingkatan 6 / Mahir 2). Bisa diubah di kolom Tingkatan.'],
-    ['- Naik kelas / ganti tahun? Ubah kolom Kelas dan Tahun Pelajaran pada baris tahun itu. Baris tahun lain tidak terpengaruh.'],
-    ['- Tahun Pelajaran: kolom tersendiri di tiap baris.'],
-    ['Ingin beberapa tahun sekaligus? Salin satu baris siswa, lalu ganti Tahun Pelajaran-nya. Satu siswa boleh punya banyak baris (satu baris per tahun).'],
+    ['- Naik kelas / ganti tahun? Ubah Kelas Awal dan Tahun Awal pada baris siswa itu. Semester berikutnya ikut naik otomatis.'],
+    ['- Tahun Awal: tahun pelajaran semester 1 siswa itu.'],
+    ['Satu siswa cukup satu baris, untuk semua semester (1 sampai 6). Jangan buat baris kedua untuk siswa yang sama.'],
     [],
     ['Penting: jangan mengubah atau menghapus baris judul (header) di setiap tab.'],
     ['Baris kosong di bagian bawah "Data Siswa" dan "Daftar Nilai" boleh diisi siswa baru; sistem membuat datanya otomatis.'],
@@ -2216,44 +2398,54 @@ function unduhDraft() {
     { wch: 14 }, { wch: 14 }, { wch: 14 },
   ], 'A4:' + XLSX.utils.encode_col(sHead.length - 1) + sRows.length);
 
-  // ---- Daftar Nilai ----
-  const nRows = [['DAFTAR NILAI'], ['Tahun Pelajaran', tahun],
-    ['Isi angka 0-100 di kolom Ganjil dan Genap. Jangan ubah baris judul. Siswa baru cukup ditulis di baris kosong paling bawah.'], []];
-  const h1 = ['No', 'NISN', 'NIPD', 'Nama', 'Kelas', 'Tahun Pelajaran', 'Tingkatan'];
-  /* Satu baris judul saja: tiap mapel punya kolom Ganjil dan Genap yang jelas. */
-  mapel.forEach(m => { h1.push(m.nama + ' \u2014 Ganjil', m.nama + ' \u2014 Genap'); });
-  nRows.push(h1);
-  /* Kolom "No" = nomor siswa (sama dengan tab Data Siswa), supaya baris nilai
-     bisa dicocokkan ke siswa walau nama belum terisi. */
-  const barisNilai = (st, th, no) => {
-    const g = st ? recDari(st, th, 'Ganjil') : null;
-    const n = st ? recDari(st, th, 'Genap') : null;
-    const row = [no, st ? (st.nisn || '') : '', st ? (st.nipd || '') : '',
-      st ? (st.nama || '') : '', st ? kelasDiTahun(st, th) : '', th,
-      st ? tingkatanDiTahun(st, th) : ''];
-    mapel.forEach(m => {
-      row.push(g && g.nilai[m.key] != null ? g.nilai[m.key] : '');
-      row.push(n && n.nilai[m.key] != null ? n.nilai[m.key] : '');
-    });
-    return row;
-  };
-  const tautanNilai = [];
-  DB.students.forEach((st, si) => {
-    tahunDariSiswa(st).forEach(th => {
-      tautanNilai.push({ r: nRows.length + 1, i: si, st });
-      nRows.push(barisNilai(st, th, si + 1));
-    });
+  // ---- Daftar Nilai: satu baris per siswa, tiap mapel punya kolom semester 1-6 ----
+  const jmlSemNil = jumlahSemesterDraf();
+  const thNil = tahun;
+  const nRows = [['DAFTAR NILAI — ' + (PAKET_LABEL[paket] || paket)],
+    ['Tahun awal draf', thNil, '', '', '', 'Jumlah semester', jmlSemNil],
+    ['Satu siswa satu baris. Tiap mata pelajaran punya kolom semester 1 sampai ' + jmlSemNil + ', dan warnanya berbeda untuk tiap mata pelajaran. Isi angka 0-100 pada semester yang ada. Tahun pelajaran dan kelas naik otomatis tiap 2 semester.']];
+  const lebarNil = 6 + mapel.length * jmlSemNil;
+  const barisKosongNil = () => new Array(lebarNil).fill('');
+  nRows[3] = barisKosongNil();
+  nRows[4] = barisKosongNil();
+  nRows[5] = barisKosongNil();
+  const hNil = ['No', 'NISN', 'NIPD', 'Nama', 'Kelas Awal', 'Tahun Awal'];
+  const mergesNil = [];
+  mapel.forEach((m, bi) => {
+    const mulai = 6 + bi * jmlSemNil;
+    nRows[3][mulai] = m.nama;
+    for (let s = 0; s < jmlSemNil; s++) {
+      nRows[4][mulai + s] = tahunTambah(thNil, Math.floor(s / 2));
+      nRows[5][mulai + s] = s + 1;
+      hNil[mulai + s] = m.nama + ' — ' + (s + 1);
+    }
+    if (jmlSemNil > 1) mergesNil.push({ s: { r: 3, c: mulai }, e: { r: 3, c: mulai + jmlSemNil - 1 } });
   });
-  /* Baris kosong tambahan ikut tersambung ke Data Siswa, jadi siswa baru langsung terisi. */
+  nRows[6] = hNil;
+  let noNil = 1;
+  DB.students.forEach(st => {
+    const plan = rencanaSemester(st, '', jmlSemNil);
+    const row = [noNil++, st.nisn || '', st.nipd || '', st.nama || '', kelasSiswa(st), plan[0] ? plan[0].tahun : thNil];
+    mapel.forEach(m => {
+      plan.forEach(p => {
+        const r = recDari(st, p.tahun, p.semester);
+        row.push(r && r.nilai[m.key] != null ? r.nilai[m.key] : '');
+      });
+    });
+    nRows.push(row);
+  });
   for (let i = 0; i < 5; i++) {
-    tautanNilai.push({ r: nRows.length + 1, i: DB.students.length + i, kolom: TAUTAN_NILAI });
-    nRows.push(barisNilai(null, tahun, DB.students.length + i + 1));
+    const kosong = [noNil++, '', '', '', '', thNil];
+    for (let j = 0; j < mapel.length * jmlSemNil; j++) kosong.push('');
+    nRows.push(kosong);
   }
-  const nCols = [{ wch: 5 }, { wch: 15 }, { wch: 13 }, { wch: 50 }, { wch: 8 }, { wch: 14 }, { wch: 10 }];
-  mapel.forEach(() => nCols.push({ wch: 15 }, { wch: 15 }));
+  const nCols = [{ wch: 5 }, { wch: 15 }, { wch: 13 }, { wch: 50 }, { wch: 8 }, { wch: 13 }];
+  for (let j = 0; j < mapel.length * jmlSemNil; j++) nCols.push({ wch: 6 });
   const wsNilai = tambahSheet(wb, SHEET.nilai, nRows, nCols,
-    'A5:' + XLSX.utils.encode_col(h1.length - 1) + nRows.length);
-  /* Baris siswa yang sudah ada: hanya NISN, NIPD, nama (kelas tiap tahun bisa beda). */
+    'A7:' + XLSX.utils.encode_col(hNil.length - 1) + nRows.length, mergesNil);
+  /* NISN, NIPD, nama, dan kelas awal mengikuti tab Data Siswa. */
+  const tautanNilai = DB.students.map((st, i) => ({ r: 8 + i, i, st, kolom: TAUTAN_NILAI6 }));
+  for (let i = 0; i < 5; i++) tautanNilai.push({ r: 8 + DB.students.length + i, i: DB.students.length + i, kolom: TAUTAN_NILAI6 });
   tautkanSiswa(wsNilai, tautanNilai);
 
   // ---- Nilai semua semester: satu baris per siswa, kolom 1..6 (atau 1..12) ----
@@ -2343,8 +2535,19 @@ function unduhDraft() {
   });
   tambahSheet(wb, SHEET.kkm, kRows, [{ wch: 42 }, { wch: 8 }]);
 
-  XLSX.writeFile(wb, 'draft-rapor-' + paket + '-' + String(tahun).replace('/', '-') + '.xlsx');
-  toast('Draft Excel diunduh: Data Siswa, Nilai ' + jmlSem + ' Semester, Daftar Nilai, Capaian, dan KKM.', 'ok');
+  const namaBerkas = 'draft-rapor-' + paket + '-' + String(tahun).replace('/', '-') + '.xlsx';
+  try {
+    const bytesX = warnaiTabNilai(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), mapel, jmlSemNil, SHEET.nilai);
+    const blobX = new Blob([bytesX], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blobX);
+    a.download = namaBerkas;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (e) {
+    XLSX.writeFile(wb, namaBerkas);
+  }
+  toast('Draft Excel diunduh: Data Siswa, Daftar Nilai (1 siswa 1 baris), Nilai ' + jmlSem + ' Semester, Capaian, dan KKM.', 'ok');
 }
 
 /* ---------------- baca berkas Excel ---------------- */
@@ -2597,6 +2800,13 @@ function imporSiswaSheet(rows, hasil) {
 }
 
 function imporNilaiSheet(rows, hasil) {
+  /* Format sekarang: satu baris per siswa dengan kolom semester 1-6 pada
+     tiap mata pelajaran — dibaca sama seperti tab "Nilai 6 Semester". */
+  const hIdxAwal = rows.findIndex(r => norm(r[0]) === 'no' && r.some(c => norm(c) === 'nama'));
+  if (hIdxAwal >= 0 && (rows[hIdxAwal] || []).some(c => /[\u2014\u2013-]\s*\d{1,2}\s*$/.test(String(c || '')))) {
+    imporNilai6Sheet(rows, hasil);
+    return;
+  }
   const hIdx = rows.findIndex(r => norm(r[0]) === 'no' && r.some(c => norm(c) === 'nama'));
   if (hIdx < 0) return;
   let tahun = '';
@@ -2748,7 +2958,7 @@ function imporNilai6Sheet(rows, hasil) {
   const cNisn = head.indexOf('nisn');
   const cNipd = kolomCari(head, ['nipd', 'nis']);
   const cNama = head.indexOf('nama');
-  const cKelas = head.indexOf('kelas');
+  const cKelas = kolomCari(head, ['kelas', 'kelasawal']);
   const cTahun = kolomCari(head, ['tahunawal', 'tahunpelajaranawal', 'tahunpelajaran', 'tahun']);
   /* Jumlah semester dibaca dari berkas (sel "Jumlah semester"), bukan dari pilihan di layar. */
   let jmlDraf = jumlahSemesterDraf();
@@ -3118,7 +3328,13 @@ function imporWorkbook(buf) {
   const wsN6 = sheetDari(wb, SHEET.nilai6) || sheetDari(wb, SHEET.nilaiAlt);
   if (wsN6) imporNilai6Sheet(lengkapiDariDataSiswa(barisSheet(wsN6, wsSiswa), wsSiswa), hasil);
   const wsN = sheetDari(wb, SHEET.nilai);
-  if (wsN) imporNilaiSheet(lengkapiDariDataSiswa(barisSheet(wsN, wsSiswa), wsSiswa), hasil);
+  if (wsN) {
+    const rowsN = lengkapiDariDataSiswa(barisSheet(wsN, wsSiswa), wsSiswa);
+    const hN = rowsN.findIndex(r => norm(r[0]) === 'no' && r.some(c => norm(c) === 'nama'));
+    const formatBaruNilai = hN >= 0 && (rowsN[hN] || []).some(c => /[—–-]\s*\d{1,2}\s*$/.test(String(c || '')));
+    /* Format baru sama isinya dengan tab Nilai 6 Semester: cukup dibaca sekali. */
+    if (!(formatBaruNilai && wsN6)) imporNilaiSheet(rowsN, hasil);
+  }
   if (sheetDari(wb, SHEET.capaian)) imporCapaianSheet(barisSheet(sheetDari(wb, SHEET.capaian), wsSiswa), hasil);
   if (sheetDari(wb, SHEET.kkm)) imporKkmSheet(barisSheet(sheetDari(wb, SHEET.kkm)), hasil);
   const adaDiBerkas = fileSedangDiimpor;
