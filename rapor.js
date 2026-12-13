@@ -172,13 +172,12 @@ function halamanIdentitasSekolah(siswa, rec, school, paket) {
 
 /* ---------------- HALAMAN 3 : KETERANGAN DIRI ---------------- */
 function teksDiterima(siswa) {
-  const kelas = String(siswa.diterimaKelas || '').trim();
+  /* Keterangan kelas tidak dicetak lagi; label sudah menyebut "sebagai". */
   const tgl = tanggalIndo(siswa.diterimaTanggal);
   const sebagai = String(siswa.diterimaSebagai || '').trim();
   const bagian = [];
-  if (kelas) bagian.push(kelas);
+  if (sebagai) bagian.push(sebagai);
   if (tgl) bagian.push('pada tanggal ' + tgl);
-  if (sebagai) bagian.push('sebagai ' + sebagai);
   return bagian.join(' ') || '-';
 }
 
@@ -199,7 +198,7 @@ function halamanKeteranganDiri(siswa, rec, school, paket) {
         barisIsi('Anak Ke', nilaiBaris(siswa.anakKe)) +
         barisIsi('Alamat Peserta Didik', nilaiBaris(siswa.alamat)) +
         barisIsi('Telepon', nilaiBaris(siswa.telepon)) +
-        barisIsi('Diterima di sekolah ini di Kelas', nilaiBaris(teksDiterima(siswa))) +
+        barisIsi('Diterima di sekolah ini sebagai', nilaiBaris(teksDiterima(siswa))) +
         barisIsi('Nama Orang Tua', nilaiBaris('a. Ayah : ' + nz(siswa.ayah, '-') + '\n' + 'b. Ibu  : ' + nz(siswa.ibu, '-'))) +
         barisIsi('Pekerjaan Orang Tua', nilaiBaris('a. Ayah : ' + nz(siswa.pekerjaanAyah, '-') + '\n' + 'b. Ibu  : ' + nz(siswa.pekerjaanIbu, '-'))) +
         barisIsi('Nama Wali Peserta Didik', nilaiBaris(siswa.wali)) +
