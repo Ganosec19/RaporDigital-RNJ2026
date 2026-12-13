@@ -166,6 +166,10 @@
 function p(){try{
   var i=document.querySelector('input[data-siswa="diterimaKelas"]');
   if(i){var f=i.closest('.field');if(f&&f.style.display!=='none')f.style.display='none';}
+  var rs=document.querySelectorAll('.isi-row');
+  for(var r=0;r<rs.length;r++){var k=rs[r].querySelector('.k');
+    if(k&&k.textContent.replace(/\s+/g,' ').trim().indexOf('Diterima di sekolah ini')===0)rs[r].classList.add('baris-sebagai');
+  }
   var hs=document.querySelectorAll('p.hint, .hint');
   for(var n=0;n<hs.length;n++){var h=hs[n];
     if(h.getAttribute('data-kelas-fix'))continue;
@@ -174,6 +178,14 @@ function p(){try{
     h.setAttribute('data-kelas-fix','1');
   }
 }catch(e){}}
-function pasang(){p();try{new MutationObserver(function(){if(pasang.t)return;pasang.t=setTimeout(function(){pasang.t=0;p();},150);}).observe(document.body,{childList:true,subtree:true});}catch(e){}}
+function pasang(){
+  try{var st=document.getElementById('labelSebagaiSatuBaris');
+    if(!st){st=document.createElement('style');st.id='labelSebagaiSatuBaris';
+      st.textContent='.isi-row.baris-sebagai .k{font-size:.95em !important;white-space:nowrap !important}';
+      document.head.appendChild(st);}
+  }catch(e){}
+  p();
+  try{new MutationObserver(function(){if(pasang.t)return;pasang.t=setTimeout(function(){pasang.t=0;p();},150);}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){pasang();setTimeout(p,800);});else{pasang();setTimeout(p,800);}
 })();
