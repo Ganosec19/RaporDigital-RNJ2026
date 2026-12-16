@@ -13,6 +13,10 @@
    5. Capaian kompetensi: mengubah kolom Capaian di menu 3 (atau
       menyimpan capaian bersama di Langkah 4) menyimpan capaian untuk
       semua siswa di kelas & semester itu, jadi rapor semua siswa sama.
+   6. Pilihan cetak "Semua semester — rapor lengkap (5 semester)" di
+      kotak semester pratinjau dan di menu Cetak, di samping pilihan
+      6 semester (semua semester yang ada) dan pilihan per semester.
+   7. Tulisan "NIP:" di rapor dicetak kapital.
    Nilai, KKM, kehadiran, ekstrakurikuler, dan catatan tidak diubah.
    Masing-masing siswa tetap dicetak di rapor terpisah. */
 (function () {
@@ -427,6 +431,171 @@
     return out;
   };
 
+  /* ---------------- tulisan NIP kapital di rapor cetak ---------------- */
+  ['halamanKeteranganDiri', 'halamanEkstrakurikuler'].forEach(function (nama) {
+    var asli = window[nama];
+    if (typeof asli !== 'function') return;
+    window[nama] = function () {
+      var html = asli.apply(this, arguments);
+      return String(html == null ? '' : html).replace(/>Nip:/g, '>NIP:');
+    };
+  });
+
+  /* ---------------- pilihan "Semua semester — 5 semester" ---------------- */
+  function halamanSiswaN(s, batas) {
+    var paket = s.paket || 'A';
+    var keys = recList(s).slice(0, batas || 5);
+    var out = [];
+    if (!keys.length) return [renderRapor(s, ensureRecord(s), DB.school)];
+    out.push(halamanSampul(s, ensureRecord(s, keys[0]), DB.school, paket));
+    if (keys.length > 1) {
+      var awal = ensureRecord(s, keys[0]);
+      out.push(halamanIdentitasSekolah(s, awal, DB.school, paket));
+      out.push(halamanKeteranganDiri(s, awal, DB.school, paket));
+    }
+    keys.forEach(function (k) {
+      var rec = ensureRecord(s, k);
+      if (keys.length === 1) {
+        out.push(halamanIdentitasSekolah(s, rec, DB.school, paket));
+        out.push(halamanKeteranganDiri(s, rec, DB.school, paket));
+      }
+      out.push(halamanLembarIsi(s, rec, DB.school, paket));
+      out.push(halamanEkstrakurikuler(s, rec, DB.school, paket));
+    });
+    return out;
+  }
+
+  var asliRenderPreview = window.renderPreview;
+  window.renderPreview = function () {
+    try {
+      if (ui.previewLima) {
+        var s = typeof activeSiswa === 'function' ? activeSiswa() : null;
+        var stage = document.getElementById('stage');
+        if (s && stage) {
+          /* Siswa dengan 5 semester saja: "5 semester" sama dengan semua semester. */
+          if (recList(s).length <= 5) { ui.previewLima = false; ui.previewSemua = true; }
+          else {
+            stage.style.zoom = 1;
+            stage.innerHTML = halamanSiswaN(s, 5).join('');
+            fitPages(stage);
+            zoomStage();
+            requestAnimationFrame(function () { try { fitPages(stage, false); } catch (e) {} });
+            syncPreviewSelects();
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+    return asliRenderPreview ? asliRenderPreview.apply(this, arguments) : undefined;
+  };
+
+  window.syncPreviewSelects = function () {
+    var s = typeof activeSiswa === 'function' ? activeSiswa() : null;
+    if (!s) return;
+    var selS = document.getElementById('previewStudent');
+    if (selS) {
+      selS.innerHTML = DB.students.map(function (x) {
+        return '<option value="' + escT(x.id) + '"' + (x.id === s.id ? ' selected' : '') + '>' + escT(x.nama || '(tanpa nama)') + '</option>';
+      }).join('');
+    }
+    var recSel = document.getElementById('previewRecord');
+    if (!recSel) return;
+    var keys = recList(s);
+    var bisaLima = keys.length > 5;
+    if (!bisaLima && ui.previewLima) { ui.previewLima = false; ui.previewSemua = true; }
+    var html = '';
+    html += '<option value="__semua__"' + (!ui.previewLima && ui.previewSemua ? ' selected' : '') + '>Semua semester — rapor lengkap (' + keys.length + ' semester)</option>';
+    if (bisaLima) {
+      html += '<option value="__lima__"' + (ui.previewLima ? ' selected' : '') + '>Semua semester — rapor lengkap (5 semester)</option>';
+    }
+    html += keys.map(function (k) {
+      var p = String(k).split('|');
+      return '<option value="' + escT(k) + '"' + (!ui.previewSemua && !ui.previewLima && k === s.aktif ? ' selected' : '') + '>' + escT(p[0] + ' — ' + p[1]) + '</option>';
+    }).join('');
+    recSel.innerHTML = html;
+    if (typeof updatePrintInfo === 'function') { try { updatePrintInfo(); } catch (e) {} }
+  };
+
+  /* Menu Cetak: "Semua semester" versi 5 semester (semester 1–5). */
+  window.printJobs = function () {
+    var scope = document.getElementById('printScope').value;
+    var mode = document.getElementById('printSemester').value;
+    var kelas = document.getElementById('printKelas').value;
+    var dipilihSiswa = pilihanSiswaCetak();
+    var dipilihSemester = pilihanSemesterCetak();
+    var list;
+    if (scope === 'active') list = [activeSiswa()].filter(Boolean);
+    else if (scope === 'pilih') list = DB.students.filter(function (s) { return dipilihSiswa.has(s.id); });
+    else if (scope === 'kelas') list = DB.students.filter(function (s) { return kelasDariSiswa(s).indexOf(kelas) >= 0; });
+    else list = DB.students.slice();
+    var out = [];
+    list.forEach(function (s) {
+      var semua = recList(s);
+      var keys;
+      if (mode === 'aktif') {
+        ensureRecord(s);
+        var cocok = scope === 'kelas' ? semua.filter(function (k) { return String((s.records[k] || {}).kelas || '').trim() === kelas; }) : [];
+        keys = cocok.length ? [cocok[cocok.length - 1]] : [s.aktif];
+      } else if (mode === 'semua' || mode === 'lima') {
+        var cocok2 = scope === 'kelas' ? semua.filter(function (k) { return String((s.records[k] || {}).kelas || '').trim() === kelas; }) : semua;
+        keys = cocok2.length ? cocok2 : semua;
+        if (mode === 'lima') keys = keys.slice(0, 5);
+      } else {
+        keys = semua.filter(function (k) { return dipilihSemester.has(k); });
+      }
+      keys.forEach(function (k) { out.push({ siswa: s, key: k }); });
+    });
+    return out;
+  };
+
+  function pasangOpsiCetak() {
+    try {
+      var sel = document.getElementById('printSemester');
+      if (!sel || sel.querySelector('option[value="lima"]')) return;
+      var opt = document.createElement('option');
+      opt.value = 'lima';
+      opt.textContent = 'Semua semester — rapor lengkap (5 semester)';
+      var optSemua = sel.querySelector('option[value="semua"]');
+      if (optSemua && optSemua.nextSibling) sel.insertBefore(opt, optSemua.nextSibling);
+      else sel.appendChild(opt);
+    } catch (e) {}
+  }
+
+  /* Pilihan "__lima__" di kotak semester pratinjau ditangani di sini,
+     sebelum penangan bawaan menganggapnya nama semester. */
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (!el || el.id !== 'previewRecord') return;
+    if (el.value === '__lima__') {
+      ev.stopPropagation();
+      try {
+        ui.previewSemua = false;
+        ui.previewLima = true;
+        renderPreview();
+      } catch (e) {}
+    } else {
+      ui.previewLima = false;
+    }
+  }, true);
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#btnPrintBar') && ui.previewLima) {
+      ev.preventDefault(); ev.stopPropagation();
+      try {
+        var s = typeof activeSiswa === 'function' ? activeSiswa() : null;
+        var root = document.getElementById('printRoot');
+        if (!s || !root) return;
+        root.innerHTML = halamanSiswaN(s, 5).join('');
+        fitPages(root);
+        setTimeout(function () { window.print(); }, 120);
+      } catch (e) {}
+      return;
+    }
+    if (t.closest('#recPick [data-buka]')) ui.previewLima = false;
+  }, true);
+
   /* ---------------- kejadian (klik, ubah, ketik) ---------------- */
   document.addEventListener('click', function (ev) {
     var t = ev.target;
@@ -505,6 +674,7 @@
     var out = asliRenderAll ? asliRenderAll.apply(this, arguments) : undefined;
     try {
       var ubah = pastikanBagikan();
+      pasangOpsiCetak();
       perbaruiTeksPanel();
       renderTanggalCetak();
       pasang();
@@ -522,6 +692,7 @@
 
   function mulai() {
     pasang();
+    pasangOpsiCetak();
     perbaruiTeksPanel();
     renderTanggalCetak();
     info();
