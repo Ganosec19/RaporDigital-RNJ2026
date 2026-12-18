@@ -189,3 +189,13 @@ function pasang(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){pasang();setTimeout(p,800);});else{pasang();setTimeout(p,800);}
 })();
+
+/* Muat robot Gannos AI (file terpisah). Bila gagal dimuat, sistem rapor tetap berjalan. */
+(function(){try{
+  if(window.__gannosAI||document.getElementById('gannos-loader'))return;
+  var s=document.createElement('script');
+  s.id='gannos-loader';
+  s.src='gannos-ai.js?v=1';
+  s.onerror=function(){};
+  (document.body||document.documentElement).appendChild(s);
+}catch(e){}})();
