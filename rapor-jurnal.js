@@ -195,6 +195,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(window.__gannosAI||document.getElementById('gannos-loader'))return;
   var s=document.createElement('script');
   s.id='gannos-loader';
-  s.src='gannos-ai.js?v=3';  s.onerror=function(){};
+  s.src='gannos-ai.js?v=4';
+  s.onerror=function(){};
   (document.body||document.documentElement).appendChild(s);
 }catch(e){}})();
