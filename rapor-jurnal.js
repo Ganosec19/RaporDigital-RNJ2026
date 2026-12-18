@@ -152,8 +152,8 @@
   window.addEventListener('error', function (ev) {
     catat('galat-halaman', 'gagal', rapi((ev && ev.message) || 'Galat halaman', 200) + (ev && ev.filename ? ' · ' + rapi(String(ev.filename).split('/').pop(), 60) + ':' + ev.lineno : ''), 'Galat halaman');
   });
-  window.addEventListener('unhandledrejection', function (ev) {
-    var r = ev && ev.reason;
+  window.addEventListener('unhandledrejection', function (ev) 
+{    var r = ev && ev.reason;
     catat('galat-halaman', 'gagal', rapi((r && (r.message || r)) || 'Janji gagal', 200), 'Galat halaman');
   });
 })();
@@ -195,7 +195,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(window.__gannosAI||document.getElementById('gannos-loader'))return;
   var s=document.createElement('script');
   s.id='gannos-loader';
-  s.src='gannos-ai.js?v=1';
+  s.src='gannos-ai.js?v=2';
   s.onerror=function(){};
   (document.body||document.documentElement).appendChild(s);
 }catch(e){}})();
