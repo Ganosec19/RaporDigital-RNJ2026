@@ -10,7 +10,7 @@
     /* Cadangan AI lain: isi kunci gratis di bawah bila ada. Kosong = nonaktif. */
     window.GN_KUNCI_CADANGAN = '';
     /* Nomor/tautan WhatsApp Faisal Farid untuk robot. Kosong = robot mengarahkan lewat admin sekolah. */
-    window.GN_KONTAK_FAISAL = '';
+    window.GN_KONTAK_FAISAL = '085888157682';
     function muat(src) {
       return new Promise(function (resolve) {
         try {
@@ -24,8 +24,8 @@
       });
     }
     muat('gannos-ai-p1.js?v=2')
-      .then(function (ok) { return ok ?     muat('gannos-ai-p2.js?v=4') : false; })
-      .then(function (ok) { return ok ? muat('gannos-ai-p4.js?v=4') : false; })
+      .then(function (ok) { return ok ?     muat('gannos-ai-p2.js?v=5') : false; })
+      .then(function (ok) { return ok ? muat('gannos-ai-p4.js?v=5') : false; })
       .then(function (ok) { return ok ?     muat('gannos-ai-p3.js?v=8') : false; })
       .catch(function () {});
   } catch (e) {}

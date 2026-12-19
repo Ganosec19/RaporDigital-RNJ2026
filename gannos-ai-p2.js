@@ -301,7 +301,13 @@
     function bukaPanel() {
       panel.hidden = false;
       try { input.focus(); } catch (e) {}
-      if (!sudahBuka) { sudahBuka = true; robotBicara('Halo! 👋 Aku Gannos AI. Nama kamu siapa? Ceritakan keluhan atau pertanyaanmu soal rapor.', 500); }
+      if (!sudahBuka) {
+        sudahBuka = true;
+        var kontak = '';
+        try { kontak = String(window.GN_KONTAK_FAISAL || '').trim(); } catch (e) {}
+        robotBicara('Halo! 👋 Aku Gannos AI. Nama kamu siapa? Ceritakan keluhan atau pertanyaanmu soal rapor.' +
+          (kontak ? ' Kalau perlu menghubungi Faisal Farid (pembuat sistem ini), WhatsApp: ' + kontak + '.' : ''), 500);
+      }
     }
     function tutupPanel() { panel.hidden = true; }
     function hapusChat() {
