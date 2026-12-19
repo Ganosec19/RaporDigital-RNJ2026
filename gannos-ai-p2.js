@@ -4,7 +4,7 @@
   try {
     var U = window.GNU;
     if (!U || !U.btn) return;
-    var btn = U.btn, panel = U.panel, msgs = U.msgs, form = U.form, input = U.input, closeBtn = U.closeBtn, clearBtn = U.clearBtn;
+    var btn = U.btn, panel = U.panel, msgs = U.msgs, form = U.form, input = U.input, closeBtn = U.closeBtn, clearBtn = U.clearBtn, reportBtn = U.reportBtn;
     var nama = '', sudahBuka = false, timers = [], riwayat = [], sibuk = false;
     var KF = 'Faisal Farid (pembuat sistem dan robot ini)';
 
@@ -246,6 +246,58 @@
 
     function catat(t, j) { riwayat.push({ t: t, j: j }); if (riwayat.length > 8) riwayat.shift(); }
 
+    /* ---------- ringkasan keluhan untuk dilaporkan ke Faisal ---------- */
+    function potongTeks(v, n) {
+      var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+      return s.length > n ? s.slice(0, n - 1) + '…' : s;
+    }
+    function buatRingkasanKeluhan() {
+      var baris = [], waktu = '';
+      try { waktu = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); }
+      catch (e) { try { waktu = new Date().toLocaleString(); } catch (e2) {} }
+      baris.push('LAPORAN KELUHAN — GANNOS AI');
+      if (waktu) baris.push('Waktu: ' + waktu);
+      baris.push('Guru: ' + (nama || '(belum menyebut nama)'));
+      var pak = paketSekarang(); if (pak) baris.push('Paket: ' + pak);
+      var info = ringkasData(); if (info) baris.push('Data: ' + info);
+      try {
+        var ana = analisisData('');
+        if (ana) {
+          var temuan = ana.split('\n').filter(function (x) { return x && x.indexOf('Siswa yang cocok') !== 0; });
+          var ringkas = temuan.slice(0, 6).join('\n');
+          if (ringkas.length > 900) ringkas = ringkas.slice(0, 900) + '…';
+          if (ringkas) baris.push('Temuan pemeriksaan data:\n' + ringkas);
+        }
+      } catch (e) {}
+      if (riwayat.length) {
+        baris.push('Keluhan / percakapan terakhir:');
+        riwayat.slice(-4).forEach(function (h) {
+          baris.push('Guru: ' + potongTeks(h.t, 260));
+          baris.push('Gannos: ' + potongTeks(h.j, 220));
+        });
+      } else {
+        baris.push('Keluhan: (belum ada percakapan yang tercatat)');
+      }
+      baris.push('Catatan: ringkasan ini dibuat otomatis oleh robot. Perbaikan data atau sistem dilakukan oleh Faisal Farid.');
+      return baris.join('\n');
+    }
+    function laporKeluhan() {
+      if (!riwayat.length) {
+        tambah('Belum ada keluhan yang bisa dirangkum. Ceritakan dulu masalahnya di obrolan ini, lalu tekan tombol "Ringkas keluhan untuk Faisal" lagi.', 'bot');
+        return;
+      }
+      var teks = buatRingkasanKeluhan();
+      tambah(teks, 'bot');
+      var pesanSiap = 'Ringkasan di atas siap disalin. Kirim ke Faisal Farid lewat WhatsApp atau pesan.';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(teks).then(function () {
+            tambah('Ringkasan sudah disalin. Tempel dan kirim ke Faisal Farid.', 'bot');
+          }, function () { tambah(pesanSiap, 'bot'); });
+        } else { tambah(pesanSiap, 'bot'); }
+      } catch (e) { tambah(pesanSiap, 'bot'); }
+    }
+
     function bukaPanel() {
       panel.hidden = false;
       try { input.focus(); } catch (e) {}
@@ -313,6 +365,7 @@
     });
     closeBtn.addEventListener('click', tutupPanel);
     clearBtn.addEventListener('click', hapusChat);
+    if (reportBtn) reportBtn.addEventListener('click', laporKeluhan);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) tutupPanel(); });
     ['dragover', 'drop'].forEach(function (ev) { panel.addEventListener(ev, function (e) { e.preventDefault(); }); });
     input.addEventListener('paste', function (e) {
