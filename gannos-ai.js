@@ -7,6 +7,8 @@
     if (window.__gannosAIMuat) return;
     window.__gannosAIMuat = true;
     window.GN_KUNCI = 'AQ.Ab8RN6I8aXkHng' + 'xmELw-IB6J-edi6ZZ' + 'pUcSzTd8tavkkoUA9MA';
+    /* Cadangan AI lain: isi kunci gratis di bawah bila ada. Kosong = nonaktif. */
+    window.GN_KUNCI_CADANGAN = '';
     function muat(src) {
       return new Promise(function (resolve) {
         try {
@@ -19,10 +21,10 @@
         } catch (e) { resolve(false); }
       });
     }
-    muat('gannos-ai-p1.js?v=1')
-      .then(function (ok) { return ok ?     muat('gannos-ai-p2.js?v=3') : false; })
-      .then(function (ok) { return ok ? muat('gannos-ai-p4.js?v=2') : false; })
-      .then(function (ok) { return ok ?     muat('gannos-ai-p3.js?v=6') : false; })
+    muat('gannos-ai-p1.js?v=2')
+      .then(function (ok) { return ok ?     muat('gannos-ai-p2.js?v=4') : false; })
+      .then(function (ok) { return ok ? muat('gannos-ai-p4.js?v=3') : false; })
+      .then(function (ok) { return ok ?     muat('gannos-ai-p3.js?v=7') : false; })
       .catch(function () {});
   } catch (e) {}
 })();
