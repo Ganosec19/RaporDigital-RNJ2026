@@ -1,1 +1,369 @@
-!function(){"use strict";try{var t=window.GNU;if(!t||!t.btn)return;var a=t.btn,n=t.panel,e=t.msgs,i=t.form,r=t.input,o=t.closeBtn,s=t.clearBtn,u="",c=!1,l=[],d=[],f=!1,p="Faisal Farid (pembuat sistem dan robot ini)";function y(t,a){var n=document.createElement("div");return n.className="gn-msg "+("aku"===a?"gn-me":"gn-bot"),n.textContent=t,e.appendChild(n),e.scrollTop=e.scrollHeight,n}function b(t,n){var i=document.createElement("div");i.className="gn-typing",i.textContent="Gannos AI sedang mengetik…",e.appendChild(i),e.scrollTop=e.scrollHeight,a.classList.add("gn-talking");var r=setTimeout(function(){l=l.filter(function(t){return t!==r}),i.parentNode&&i.parentNode.removeChild(i),y(t,"bot"),a.classList.remove("gn-talking")},"number"==typeof n?n:Math.min(1100,300+5*String(t).length));l.push(r)}function k(){l.forEach(function(t){clearTimeout(t)}),l=[];for(var t=e.querySelectorAll(".gn-typing"),n=0;n<t.length;n++)t[n].parentNode&&t[n].parentNode.removeChild(t[n]);a.classList.remove("gn-talking")}function w(){try{if("undefined"!=typeof DB&&DB&&Array.isArray(DB.students)){var t=DB.students.length,a=0,n=0,e=0;DB.students.forEach(function(t){t&&String(t.nama||"").trim()||e++;var i=t&&t.records||{};Object.keys(i).forEach(function(t){a++;var e=i[t]&&i[t].nilai;e&&Object.keys(e).length||n++})});var i="Di data yang tersimpan sekarang ada "+t+" siswa dan "+a+" semester";return n&&(i+=", "+n+" semester belum ada nilai"),e&&(i+=", "+e+" siswa belum punya nama"),i+"."}}catch(t){}return""}function A(){try{if("undefined"!=typeof PAKET_APP&&PAKET_APP)return String(PAKET_APP)}catch(t){}return""}function N(){var t=[];try{var a=w();a&&t.push("Data di halaman ini: "+a)}catch(t){}var n=A();n&&t.push("Paket yang sedang dibuka: "+n);try{t.push("Internet: "+(navigator.onLine?"terhubung":"terputus"))}catch(t){}try{if("undefined"!=typeof DB&&DB&&Array.isArray(DB.students)){var e={},i=0,r=0,o=0,s={};DB.students.forEach(function(t){if(t){t.id?(e[t.id]&&i++,e[t.id]=1):o++;var a=String(t.nama||"").trim().toLowerCase();a&&(s[a]=(s[a]||0)+1,2===s[a]&&r++)}});var c=[];i&&c.push(i+" ID siswa kembar (perlu diperbaiki admin)"),o&&c.push(o+" siswa tanpa ID"),r&&c.push(r+" nama siswa yang sama"),c.length&&t.push("Temuan pemeriksaan otomatis: "+c.join(", ")+".")}}catch(t){}return u&&t.push("Nama guru: "+u+"."),t.join("\n")}function E(t,a){d.push({t:t,j:a}),d.length>8&&d.shift()}function L(){n.hidden=!1;try{r.focus()}catch(t){}c||(c=!0,b("Halo! 👋 Aku Gannos AI. Nama kamu siapa? Ceritakan keluhan atau pertanyaanmu soal rapor.",500))}function D(){n.hidden=!0}function M(){var t=!0;try{t=window.confirm("Hapus semua isi obrolan dengan Gannos AI?")}catch(t){}t&&(k(),e.innerHTML="",d=[],f=!1,u="",c=!1,r.value="",L())}var g="gannos-ai-pos-v1";function x(t,a){try{localStorage.setItem(g,JSON.stringify({x:Math.round(t),y:Math.round(a)}))}catch(t){}}function C(t,n){var e=a.offsetWidth||74,i=a.offsetHeight||74;return{x:Math.min(Math.max(t,4),Math.max(4,(window.innerWidth||360)-e-4)),y:Math.min(Math.max(n,4),Math.max(4,(window.innerHeight||640)-i-4))}}function I(t,n){var e=C(t,n);a.style.left=e.x+"px",a.style.top=e.y+"px",a.style.right="auto",a.style.bottom="auto"}try{var h=JSON.parse(localStorage.getItem(g)||"null");h&&"number"==typeof h.x&&"number"==typeof h.y&&I(h.x,h.y)}catch(G){}window.addEventListener("resize",function(){a.style.left&&"auto"!==a.style.left&&I(parseFloat(a.style.left)||0,parseFloat(a.style.top)||0)});var m=null,v=!1;function B(t){if(m&&t.pointerId===m.id){var n=m;m=null,a.classList.remove("gn-drag");try{a.releasePointerCapture(t.pointerId)}catch(t){}if(n.gerak){v=!0;var e=a.getBoundingClientRect();x(e.left,e.top)}}}a.addEventListener("pointerdown",function(t){if(!t.button||0===t.button){var n=a.getBoundingClientRect();m={id:t.pointerId,ox:t.clientX-n.left,oy:t.clientY-n.top,sx:t.clientX,sy:t.clientY,gerak:!1},v=!1;try{a.setPointerCapture(t.pointerId)}catch(t){}}}),a.addEventListener("pointermove",function(t){m&&t.pointerId===m.id&&(!m.gerak&&Math.abs(t.clientX-m.sx)<6&&Math.abs(t.clientY-m.sy)<6||(m.gerak||(m.gerak=!0,a.classList.add("gn-drag")),t.cancelable&&t.preventDefault(),I(t.clientX-m.ox,t.clientY-m.oy)))}),a.addEventListener("pointerup",B),a.addEventListener("pointercancel",B),a.addEventListener("click",function(){v?v=!1:n.hidden?L():D()}),o.addEventListener("click",D),s.addEventListener("click",M),document.addEventListener("keydown",function(t){"Escape"!==t.key||n.hidden||D()}),["dragover","drop"].forEach(function(t){n.addEventListener(t,function(t){t.preventDefault()})}),r.addEventListener("paste",function(t){try{for(var a=t.clipboardData&&t.clipboardData.items||[],n=0;n<a.length;n++)a[n]&&"file"===a[n].kind&&t.preventDefault()}catch(t){}}),i.addEventListener("submit",function(t){t.preventDefault();var n=String(r.value||"").trim();if(n&&!f){y(n,"aku"),r.value="";var i=window.GN_NORMAL?window.GN_NORMAL(n):String(n||"").toLowerCase();if(/\b(hapus|bersihkan|kosongkan|reset|clear|mulai ulang)\b/.test(i)&&/\b(chat|obrolan|percakapan|riwayat|pesan)\b/.test(i))b('Kalau mau menghapus obrolan, tekan tombol "Hapus chat" di bagian atas jendela obrolan ini ya.');else{var o=function(){var t;try{t=window.GN_JAWAB?window.GN_JAWAB(n):"Maaf, aku belum bisa menjawab."}catch(a){t="Maaf, aku sedang gangguan kecil. Silakan hubungi "+p+"."}b(t),E(n,t)},s=window.GN_AI;if(s&&s.aktif()){f=!0;var c=document.createElement("div");c.className="gn-typing",c.textContent="Gannos AI sedang berpikir…",e.appendChild(c),e.scrollTop=e.scrollHeight,a.classList.add("gn-talking");var l=function(){c.parentNode&&c.parentNode.removeChild(c),a.classList.remove("gn-talking"),f=!1};s.tanya(n,{nama:u,riwayat:d,fakta:N()}).then(function(t){l(),y(t,"bot"),E(n,t)}).catch(function(t){if(l(),"batas-habis"===String(t&&t.message||t||"")){var a="Maaf, batas pemakaian otak AI (Google) untuk saat ini sudah habis. Robot tetap bisa jawab pertanyaan dasar. Coba lagi nanti, atau hubungi "+p+".";y(a,"bot"),E(n,a)}else o()})}else o()}}}),window.GN_INFO={ringkas:w,paket:A},window.GN_NAMA=function(){return u},window.GN_SET_NAMA=function(t){u=t}}catch(S){}}();
+/* Gannos AI pintar — bagian 2: obrolan, jawaban dasar, dan pengaman data */
+(function () {
+  'use strict';
+  try {
+    var U = window.GNU;
+    if (!U || !U.btn) return;
+    var btn = U.btn, panel = U.panel, msgs = U.msgs, form = U.form, input = U.input, closeBtn = U.closeBtn, clearBtn = U.clearBtn;
+    var nama = '', sudahBuka = false, timers = [], riwayat = [], sibuk = false;
+    var KF = 'Faisal Farid (pembuat sistem dan robot ini)';
+
+    function tambah(teks, siapa) {
+      var d = document.createElement('div');
+      d.className = 'gn-msg ' + (siapa === 'aku' ? 'gn-me' : 'gn-bot');
+      d.textContent = teks;
+      msgs.appendChild(d);
+      msgs.scrollTop = msgs.scrollHeight;
+      return d;
+    }
+    function robotBicara(teks, jeda) {
+      var t = document.createElement('div');
+      t.className = 'gn-typing';
+      t.textContent = 'Gannos AI sedang mengetik…';
+      msgs.appendChild(t);
+      msgs.scrollTop = msgs.scrollHeight;
+      btn.classList.add('gn-talking');
+      var id = setTimeout(function () {
+        timers = timers.filter(function (x) { return x !== id; });
+        if (t.parentNode) t.parentNode.removeChild(t);
+        tambah(teks, 'bot');
+        btn.classList.remove('gn-talking');
+      }, typeof jeda === 'number' ? jeda : Math.min(1100, 300 + String(teks).length * 5));
+      timers.push(id);
+    }
+    function hentikanRobotBicara() {
+      timers.forEach(function (id) { clearTimeout(id); });
+      timers = [];
+      var sisa = msgs.querySelectorAll('.gn-typing');
+      for (var i = 0; i < sisa.length; i++) if (sisa[i].parentNode) sisa[i].parentNode.removeChild(sisa[i]);
+      btn.classList.remove('gn-talking');
+    }
+
+    function ringkasData() {
+      try {
+        if (typeof DB !== 'undefined' && DB && Array.isArray(DB.students)) {
+          var j = DB.students.length, sem = 0, kosong = 0, tanpaNama = 0;
+          DB.students.forEach(function (s) {
+            if (!s || !String(s.nama || '').trim()) tanpaNama++;
+            var r = (s && s.records) || {};
+            Object.keys(r).forEach(function (k) {
+              sem++;
+              var n = r[k] && r[k].nilai;
+              if (!n || !Object.keys(n).length) kosong++;
+            });
+          });
+          var p = 'Di data yang tersimpan sekarang ada ' + j + ' siswa dan ' + sem + ' semester';
+          if (kosong) p += ', ' + kosong + ' semester belum ada nilai';
+          if (tanpaNama) p += ', ' + tanpaNama + ' siswa belum punya nama';
+          return p + '.';
+        }
+      } catch (e) {}
+      return '';
+    }
+    function paketSekarang() {
+      try { if (typeof PAKET_APP !== 'undefined' && PAKET_APP) return String(PAKET_APP); } catch (e) {}
+      return '';
+    }
+    /* ---------- analisis isian guru: hanya MEMBACA data, tidak mengubah ---------- */
+    var KATA_UMUM = ('nomor no siswa siswi rapor raport data nilai yang dan di ke dari ini itu tidak muncul jadi beda berbeda sama dengan untuk pada ada saya aku gak ga nggak kok kenapa mengapa bagaimana gimana cara cek periksa analisis telusuri tolong minta nama kelas semester tahun baris urutan tercetak cetak malah tapi kan ya bu ibu pak atau sudah belum terisi kosong salah benar cocok sesuai seharusnya harusnya harus sih deh nya punya pun semua seluruh isian guru isi apa apakah bisa bisakah mohon coba bantu dong padahal seperti tadi kemarin hari dicek nomornya siswanya nilainya datanya satu dua angka').split(' ');
+    function kataUmum(w) { return KATA_UMUM.indexOf(w) >= 0; }
+    function teksRapi(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+    function teksKecil(v) { return teksRapi(v).toLowerCase(); }
+    function tokenKata(v) {
+      var s = teksKecil(v).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      return s ? s.split(' ') : [];
+    }
+    function angkaPesan(v) {
+      var m = String(v || '').match(/\d+/g) || [], hasil = [], ada = {};
+      m.forEach(function (x) {
+        if (x.length > 3) return;
+        var n = parseInt(x, 10);
+        if (!n || n < 1 || n > 999 || ada[n]) return;
+        ada[n] = 1; hasil.push(n);
+      });
+      return hasil;
+    }
+    function daftarSiswaAman() {
+      try { if (typeof DB !== 'undefined' && DB && Array.isArray(DB.students)) return DB.students; } catch (e) {}
+      return null;
+    }
+    function jumlahMapelAman() {
+      try {
+        if (typeof daftarMapel === 'function' && typeof paketAktifApp === 'function') {
+          var m = daftarMapel(paketAktifApp());
+          if (m && m.length) return m.length;
+        }
+      } catch (e) {}
+      return 0;
+    }
+    function hitungNilai(rec) {
+      var nl = (rec && rec.nilai && typeof rec.nilai === 'object') ? rec.nilai : {}, isi = 0, aneh = [];
+      Object.keys(nl).forEach(function (k) {
+        var v = nl[k];
+        if (v === null || v === undefined || v === '') return;
+        isi++;
+        var num = Number(v);
+        if (isNaN(num) || num < 0 || num > 100) aneh.push(k + '=' + v);
+      });
+      return { isi: isi, aneh: aneh };
+    }
+    function namaBaris(s, i) { return teksRapi(s && s.nama) || ('baris ' + (i + 1)); }
+    function cariSiswaCocok(teks, daftar) {
+      var hasil = [], sudah = {}, kata = tokenKata(teks), angka = angkaPesan(teks);
+      function tambah(i, alasan) {
+        if (i < 0 || i >= daftar.length || sudah[i]) return;
+        sudah[i] = 1; hasil.push({ i: i, alasan: alasan });
+      }
+      angka.forEach(function (n) {
+        if (n >= 1 && n <= daftar.length) tambah(n - 1, 'nomor baris ke-' + n);
+        daftar.forEach(function (s, i) { if (s && teksRapi(s.noRapor) === String(n)) tambah(i, 'No Rapor ' + n); });
+      });
+      kata.forEach(function (t) {
+        if (t.length >= 4 && /^\d+$/.test(t)) {
+          daftar.forEach(function (s, i) {
+            if (!s) return;
+            if (teksRapi(s.nisn).replace(/\D/g, '') === t || teksRapi(s.nipd).replace(/\D/g, '') === t) tambah(i, 'NISN/NIPD ' + t);
+          });
+        }
+        if (t.length >= 3 && /^[a-z]+$/.test(t) && !kataUmum(t)) {
+          daftar.forEach(function (s, i) {
+            if (!s) return;
+            var nm = tokenKata(s.nama).join(' ');
+            if (nm && (' ' + nm + ' ').indexOf(' ' + t + ' ') >= 0) tambah(i, 'nama "' + t + '"');
+          });
+        }
+      });
+      return hasil.slice(0, 6);
+    }
+    function ringkasSiswaAnalisis(s, i, alasan, daftar, petaNo, jmlMapel) {
+      if (!s || typeof s !== 'object') s = {};
+      var baris = [], nama = teksRapi(s.nama) || '(tanpa nama)', no = teksRapi(s.noRapor);
+      baris.push('- Baris ke-' + (i + 1) + ' (cocok lewat ' + alasan + '): nama "' + nama + '", No Rapor "' + (no || '(kosong)') + '", NIPD ' + (teksRapi(s.nipd) || '(kosong)') + ', NISN ' + (teksRapi(s.nisn) || '(kosong)') + '.');
+      if (no && no !== String(i + 1)) baris.push('  Nomor barisnya ' + (i + 1) + ', tetapi No Rapor tercatat ' + no + '. Sampul rapor mencetak isian No Rapor, bukan nomor baris.');
+      if (no && petaNo[no] && petaNo[no].length > 1) {
+        var lain = petaNo[no].filter(function (x) { return x !== i + 1; }).map(function (x) {
+          return 'baris ke-' + x + ' (' + namaBaris(daftar[x - 1], x - 1) + ')';
+        });
+        baris.push('  No Rapor ' + no + ' juga dipakai oleh ' + lain.join(', ') + '.');
+      }
+      var kurang = [];
+      [['nisn', 'NISN'], ['nipd', 'NIPD'], ['noRapor', 'No Rapor'], ['tempatLahir', 'tempat lahir'], ['tanggalLahir', 'tanggal lahir'], ['alamat', 'alamat'], ['telepon', 'telepon'], ['ayah', 'nama ayah'], ['ibu', 'nama ibu']].forEach(function (x) {
+        var v = teksRapi(s[x[0]]);
+        if (!v || v === '-') kurang.push(x[1]);
+      });
+      if (kurang.length) baris.push('  Isian yang masih kosong: ' + kurang.join(', ') + '.');
+      var recs = (s.records && typeof s.records === 'object') ? s.records : {};
+      var keys = Object.keys(recs).sort();
+      if (!keys.length) baris.push('  Belum ada semester atau nilai untuk siswa ini.');
+      else {
+        keys.slice(0, 6).forEach(function (k) {
+          var r = recs[k] || {}, h = hitungNilai(r);
+          var kelas = teksRapi(r.kelas) || teksRapi(s.kelas) || teksRapi(s.diterimaKelas) || '(kosong)';
+          baris.push('  Semester ' + String(k).replace('|', ' ') + ': ' + h.isi + ' nilai terisi' + (jmlMapel && jmlMapel > h.isi ? ' (' + (jmlMapel - h.isi) + ' nilai kosong)' : '') + ', kelas ' + kelas + (h.aneh.length ? ', nilai tidak wajar: ' + h.aneh.join(', ') : '') + '.');
+        });
+        if (keys.length > 6) baris.push('  Total ' + keys.length + ' semester tercatat.');
+      }
+      return baris.join('\n');
+    }
+    function analisisData(teks) {
+      var daftar = daftarSiswaAman();
+      if (!daftar) return '';
+      var n = daftar.length;
+      if (!n) return 'Belum ada data siswa di halaman ini (0 siswa).';
+      var jmlMapel = jumlahMapelAman(), out = [];
+      var totalSem = 0, semKosong = 0, nilaiIsi = 0;
+      var petaNo = {}, petaId = {}, petaNisn = {}, petaNipd = {}, petaNama = {};
+      var tanpaNama = [], tanpaNo = [], tanpaId = [], bedaNo = [], nilaiAneh = [], tahunBeda = [], idKembar = [];
+      daftar.forEach(function (s, i) {
+        if (!s || typeof s !== 'object') s = {};
+        var nama = teksRapi(s.nama), nmK = tokenKata(nama).join(' ');
+        if (!nama) tanpaNama.push(i + 1);
+        if (teksRapi(s.id)) (petaId[teksRapi(s.id)] = petaId[teksRapi(s.id)] || []).push(i + 1); else tanpaId.push(i + 1);
+        var no = teksRapi(s.noRapor);
+        if (no) { (petaNo[no] = petaNo[no] || []).push(i + 1); if (no !== String(i + 1)) bedaNo.push(i); }
+        else tanpaNo.push(i + 1);
+        var nisn = teksRapi(s.nisn).replace(/\D/g, ''); if (nisn) (petaNisn[nisn] = petaNisn[nisn] || []).push(i + 1);
+        var nipd = teksRapi(s.nipd); if (nipd) (petaNipd[nipd] = petaNipd[nipd] || []).push(i + 1);
+        if (nmK) (petaNama[nmK] = petaNama[nmK] || []).push(i + 1);
+        var recs = (s.records && typeof s.records === 'object') ? s.records : {};
+        Object.keys(recs).forEach(function (k) {
+          totalSem++;
+          var r = recs[k] || {}, h = hitungNilai(r);
+          nilaiIsi += h.isi;
+          if (!h.isi) semKosong++;
+          if (h.aneh.length) nilaiAneh.push(namaBaris(s, i) + ' ' + String(k).replace('|', ' ') + ': ' + h.aneh.join(', '));
+          var bag = String(k).split('|'), th = teksRapi(bag[0]), sm = teksRapi(bag[1]);
+          if ((th && teksRapi(r.tahun) && teksRapi(r.tahun) !== th) || (sm && teksRapi(r.semester) && teksRapi(r.semester) !== sm)) tahunBeda.push(namaBaris(s, i) + ' ' + String(k).replace('|', ' '));
+        });
+      });
+      out.push('Ringkasan: ' + n + ' siswa, ' + totalSem + ' semester tercatat, ' + nilaiIsi + ' nilai terisi' + (semKosong ? ', ' + semKosong + ' semester belum ada nilai' : '') + '.');
+      Object.keys(petaNo).forEach(function (no) {
+        if (petaNo[no].length > 1) out.push('No Rapor kembar: No Rapor ' + no + ' dipakai ' + petaNo[no].map(function (x) { return 'baris ke-' + x + ' (' + namaBaris(daftar[x - 1], x - 1) + ')'; }).join(' dan ') + '.');
+      });
+      if (bedaNo.length) out.push('No Rapor berbeda dari nomor baris: ' + bedaNo.length + ' siswa. Contoh: ' + bedaNo.slice(0, 6).map(function (i) { return 'baris ke-' + (i + 1) + ' (' + namaBaris(daftar[i], i) + ') No Rapor ' + teksRapi(daftar[i].noRapor); }).join('; ') + (bedaNo.length > 6 ? '; dst.' : '.'));
+      if (tanpaNo.length) out.push('No Rapor kosong: ' + tanpaNo.length + ' siswa (baris ke-' + tanpaNo.slice(0, 8).join(', ') + (tanpaNo.length > 8 ? ', dst.' : '') + ').');
+      if (tanpaNama.length) out.push('Nama siswa kosong: ' + tanpaNama.length + ' (baris ke-' + tanpaNama.slice(0, 8).join(', ') + ').');
+      Object.keys(petaNama).forEach(function (nm) { if (petaNama[nm].length > 1) out.push('Nama sama: "' + nm + '" dipakai baris ke-' + petaNama[nm].join(' dan ') + ' (No Rapor ' + petaNama[nm].map(function (x) { return teksRapi(daftar[x - 1].noRapor) || '(kosong)'; }).join(', ') + ').'); });
+      Object.keys(petaNisn).forEach(function (x) { if (petaNisn[x].length > 1) out.push('NISN kembar: ' + x + ' dipakai baris ke-' + petaNisn[x].join(', ') + '.'); });
+      Object.keys(petaNipd).forEach(function (x) { if (petaNipd[x].length > 1) out.push('NIPD kembar: ' + x + ' dipakai baris ke-' + petaNipd[x].join(', ') + '.'); });
+      Object.keys(petaId).forEach(function (x) { if (petaId[x].length > 1) idKembar.push(x); });
+      if (idKembar.length) out.push('ID siswa kembar: ' + idKembar.length + ' (perlu diperbaiki admin).');
+      if (tanpaId.length) out.push('Siswa tanpa ID: ' + tanpaId.length + '.');
+      if (nilaiAneh.length) out.push('Nilai di luar 0-100 atau bukan angka: ' + nilaiAneh.slice(0, 4).join('; ') + (nilaiAneh.length > 4 ? '; dst.' : '.'));
+      if (tahunBeda.length) out.push('Tahun/semester di catatan tidak sama dengan kunci semester: ' + tahunBeda.slice(0, 4).join('; ') + (tahunBeda.length > 4 ? '; dst.' : '.'));
+      try {
+        if (typeof DB !== 'undefined' && DB && DB.school) {
+          var sc = DB.school, kosongS = [];
+          [['namaSekolah', 'nama sekolah'], ['npsn', 'NPSN'], ['alamat', 'alamat sekolah'], ['kepalaSekolah', 'kepala sekolah'], ['nipKepala', 'NIP kepala sekolah'], ['waliKelas', 'wali kelas'], ['nipWali', 'NIP wali kelas']].forEach(function (x) {
+            var v = teksRapi(sc[x[0]]);
+            if (!v || v === '-' || /contoh|placeholder/i.test(v) || /^nama (kepala|wali)/i.test(v) || /^p?0{4,}$/i.test(v) || /xxxx/i.test(v)) kosongS.push(x[1]);
+          });
+          if (kosongS.length) out.push('Identitas sekolah yang masih kosong atau masih contoh: ' + kosongS.join(', ') + '.');
+        }
+      } catch (e) {}
+      var cocok = cariSiswaCocok(teks || '', daftar);
+      if (cocok.length) {
+        out.push('');
+        out.push('Siswa yang cocok dengan pesan guru:');
+        cocok.forEach(function (c) { out.push(ringkasSiswaAnalisis(daftar[c.i] || {}, c.i, c.alasan, daftar, petaNo, jmlMapel)); });
+      }
+      var hasil = out.join('\n');
+      if (hasil.length > 3400) hasil = hasil.slice(0, 3400) + '\n... (dipotong)';
+      return hasil;
+    }
+    function faktaHalaman(teks) {
+      var f = [];
+      try { var info = ringkasData(); if (info) f.push('Data di halaman ini: ' + info); } catch (e) {}
+      var pak = paketSekarang(); if (pak) f.push('Paket yang sedang dibuka: ' + pak);
+      try { f.push('Internet: ' + (navigator.onLine ? 'terhubung' : 'terputus')); } catch (e) {}
+      if (nama) f.push('Nama guru: ' + nama + '.');
+      try {
+        var ana = analisisData(teks);
+        if (ana) f.push('HASIL ANALISIS DATA (dibaca langsung dari data yang tersimpan di halaman ini; jangan mengarang di luar ini):\n' + ana);
+      } catch (e) {}
+      return f.join('\n');
+    }
+
+    function catat(t, j) { riwayat.push({ t: t, j: j }); if (riwayat.length > 8) riwayat.shift(); }
+
+    function bukaPanel() {
+      panel.hidden = false;
+      try { input.focus(); } catch (e) {}
+      if (!sudahBuka) { sudahBuka = true; robotBicara('Halo! 👋 Aku Gannos AI. Nama kamu siapa? Ceritakan keluhan atau pertanyaanmu soal rapor.', 500); }
+    }
+    function tutupPanel() { panel.hidden = true; }
+    function hapusChat() {
+      var yakin = true;
+      try { yakin = window.confirm('Hapus semua isi obrolan dengan Gannos AI?'); } catch (e) {}
+      if (!yakin) return;
+      hentikanRobotBicara();
+      msgs.innerHTML = '';
+      riwayat = [];
+      sibuk = false;
+      nama = '';
+      sudahBuka = false;
+      input.value = '';
+      bukaPanel();
+    }
+
+    /* posisi robot bisa digeser dan diingat */
+    var POS_KEY = 'gannos-ai-pos-v1';
+    function simpanPosisi(x, y) { try { localStorage.setItem(POS_KEY, JSON.stringify({ x: Math.round(x), y: Math.round(y) })); } catch (e) {} }
+    function batasPosisi(x, y) {
+      var w = btn.offsetWidth || 74, h = btn.offsetHeight || 74, m = 4;
+      return { x: Math.min(Math.max(x, m), Math.max(m, (window.innerWidth || 360) - w - m)), y: Math.min(Math.max(y, m), Math.max(m, (window.innerHeight || 640) - h - m)) };
+    }
+    function pasangPosisi(x, y) {
+      var p = batasPosisi(x, y);
+      btn.style.left = p.x + 'px'; btn.style.top = p.y + 'px'; btn.style.right = 'auto'; btn.style.bottom = 'auto';
+    }
+    try {
+      var sp = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+      if (sp && typeof sp.x === 'number' && typeof sp.y === 'number') pasangPosisi(sp.x, sp.y);
+    } catch (e) {}
+    window.addEventListener('resize', function () {
+      if (btn.style.left && btn.style.left !== 'auto') pasangPosisi(parseFloat(btn.style.left) || 0, parseFloat(btn.style.top) || 0);
+    });
+    var drag = null, baruGeser = false;
+    btn.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      var r = btn.getBoundingClientRect();
+      drag = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, gerak: false };
+      baruGeser = false;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    btn.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.gerak && Math.abs(e.clientX - drag.sx) < 6 && Math.abs(e.clientY - drag.sy) < 6) return;
+      if (!drag.gerak) { drag.gerak = true; btn.classList.add('gn-drag'); }
+      if (e.cancelable) e.preventDefault();
+      pasangPosisi(e.clientX - drag.ox, e.clientY - drag.oy);
+    });
+    function selesaiGeser(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag; drag = null; btn.classList.remove('gn-drag');
+      try { btn.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (d.gerak) { baruGeser = true; var r = btn.getBoundingClientRect(); simpanPosisi(r.left, r.top); }
+    }
+    btn.addEventListener('pointerup', selesaiGeser);
+    btn.addEventListener('pointercancel', selesaiGeser);
+    btn.addEventListener('click', function () {
+      if (baruGeser) { baruGeser = false; return; }
+      if (panel.hidden) bukaPanel(); else tutupPanel();
+    });
+    closeBtn.addEventListener('click', tutupPanel);
+    clearBtn.addEventListener('click', hapusChat);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) tutupPanel(); });
+    ['dragover', 'drop'].forEach(function (ev) { panel.addEventListener(ev, function (e) { e.preventDefault(); }); });
+    input.addEventListener('paste', function (e) {
+      try {
+        var items = (e.clipboardData && e.clipboardData.items) || [];
+        for (var i = 0; i < items.length; i++) if (items[i] && items[i].kind === 'file') e.preventDefault();
+      } catch (err) {}
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var teks = String(input.value || '').trim();
+      if (!teks || sibuk) return;
+      tambah(teks, 'aku');
+      input.value = '';
+      var n = window.GN_NORMAL ? window.GN_NORMAL(teks) : String(teks || "").toLowerCase();
+      if (/\b(hapus|bersihkan|kosongkan|reset|clear|mulai ulang)\b/.test(n) && /\b(chat|obrolan|percakapan|riwayat|pesan)\b/.test(n)) {
+        robotBicara('Kalau mau menghapus obrolan, tekan tombol "Hapus chat" di bagian atas jendela obrolan ini ya.');
+        return;
+      }
+      var lokal = function () { var b; try { b = window.GN_JAWAB ? window.GN_JAWAB(teks) : "Maaf, aku belum bisa menjawab."; } catch (err) { b = 'Maaf, aku sedang gangguan kecil. Silakan hubungi ' + KF + '.'; } robotBicara(b); catat(teks, b); };
+      var AI = window.GN_AI;
+      if (!AI || !AI.aktif()) { lokal(); return; }
+      sibuk = true;
+      var t = document.createElement('div');
+      t.className = 'gn-typing';
+      t.textContent = 'Gannos AI sedang berpikir…';
+      msgs.appendChild(t);
+      msgs.scrollTop = msgs.scrollHeight;
+      btn.classList.add('gn-talking');
+      var selesai = function () { if (t.parentNode) t.parentNode.removeChild(t); btn.classList.remove('gn-talking'); sibuk = false; };
+      AI.tanya(teks, { nama: nama, riwayat: riwayat, fakta: faktaHalaman(teks) }).then(function (hasil) {
+        selesai();
+        tambah(hasil, 'bot');
+        catat(teks, hasil);
+      }).catch(function (err) {
+        selesai();
+        var pesanErr = String((err && err.message) || err || '');
+        if (pesanErr === 'batas-habis') {
+          var p = 'Maaf, batas pemakaian otak AI (Google) untuk saat ini sudah habis. Robot tetap bisa jawab pertanyaan dasar. Coba lagi nanti, atau hubungi ' + KF + '.';
+          tambah(p, 'bot');
+          catat(teks, p);
+        } else {
+          lokal();
+        }
+      });
+    });
+
+    window.GN_INFO = { ringkas: ringkasData, paket: paketSekarang, analisis: analisisData };
+    window.GN_ANALISIS = analisisData;
+    window.GN_NAMA = function () { return nama; };
+    window.GN_SET_NAMA = function (v) { nama = v; };
+  } catch (e) {}
+})();
