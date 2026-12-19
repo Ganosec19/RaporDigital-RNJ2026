@@ -1,1 +1,28 @@
-!function(){"use strict";try{if(window.__gannosAIMuat)return;function n(n){return new Promise(function(t){try{var o=document.createElement("script");o.src=n,o.async=!1,o.onload=function(){t(!0)},o.onerror=function(){t(!1)},(document.body||document.head||document.documentElement).appendChild(o)}catch(n){t(!1)}})}window.__gannosAIMuat=!0,window.GN_KUNCI="AQ.Ab8RN6I8aXkHng"+"xmELw-IB6J-edi6ZZ"+"pUcSzTd8tavkkoUA9MA",n("gannos-ai-p1.js?v=1").then(function(t){return!!t&&n("gannos-ai-p2.js?v=2")}).then(function(t){return!!t&&n("gannos-ai-p4.js?v=1")}).then(function(t){return!!t&&n("gannos-ai-p3.js?v=4")}).catch(function(){})}catch(t){}}();
+/* ==== Gannos AI — pemuat robot pintar ====
+   Memuat 4 bagian berurutan: tampilan, obrolan, jawaban dasar, dan otak AI.
+   Bila gagal dimuat, sistem rapor tetap berjalan tanpa robot. */
+(function () {
+  'use strict';
+  try {
+    if (window.__gannosAIMuat) return;
+    window.__gannosAIMuat = true;
+    window.GN_KUNCI = 'AQ.Ab8RN6I8aXkHng' + 'xmELw-IB6J-edi6ZZ' + 'pUcSzTd8tavkkoUA9MA';
+    function muat(src) {
+      return new Promise(function (resolve) {
+        try {
+          var s = document.createElement('script');
+          s.src = src;
+          s.async = false;
+          s.onload = function () { resolve(true); };
+          s.onerror = function () { resolve(false); };
+          (document.body || document.head || document.documentElement).appendChild(s);
+        } catch (e) { resolve(false); }
+      });
+    }
+    muat('gannos-ai-p1.js?v=1')
+      .then(function (ok) { return ok ?     muat('gannos-ai-p2.js?v=3') : false; })
+      .then(function (ok) { return ok ? muat('gannos-ai-p4.js?v=2') : false; })
+      .then(function (ok) { return ok ?     muat('gannos-ai-p3.js?v=5') : false; })
+      .catch(function () {});
+  } catch (e) {}
+})();
