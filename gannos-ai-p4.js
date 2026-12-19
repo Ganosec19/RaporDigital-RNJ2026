@@ -11,6 +11,30 @@
       return s.split(' ').map(function (w) { return g[w] || w; }).join(' ');
     }
 
+    function panduanLokal(n) {
+      if (/\b(ringkas|ringkasan|lapor|laporkan|keluhan|faisal)\b/.test(n))
+        return 'Kalau mau melaporkan keluhan ke Faisal Farid, tekan tombol "Ringkas keluhan untuk Faisal" di bawah kotak obrolan ini. Aku akan merangkum keluhan dan data yang relevan, lalu Ibu tinggal menyalin dan mengirimnya ke Faisal Farid.';
+      if (/\b(login|masuk|sandi|password|kata sandi|lupa)\b/.test(n))
+        return 'Untuk masuk: buka halaman depan, pilih cabang dan paket (A, B, C IPA, C IPS), lalu isi nama pengguna dan kata sandi. Sesi login habis setelah 12 jam, jadi coba login ulang. Untuk lupa atau ganti kata sandi, hubungi Faisal Farid.';
+      if (/\b(identitas sekolah|nama sekolah|npsn|alamat sekolah|kepala sekolah|wali kelas|tanda tangan|ttd|stempel|penanda tangan)\b/.test(n))
+        return 'Buka menu 1 "Sekolah & Tanda Tangan". Ada 3 bagian:\n1. Isi Identitas Sekolah: nama sekolah, NPSN, alamat untuk cover, alamat singkat untuk header, kode pos, website, email, telepon.\n2. Penanda Tangan: nama kepala sekolah, NIP, nama wali kelas, NIP, dan wali kelas per tahun pelajaran.\n3. Foto Tanda Tangan & Stempel: unggah TTD kepala sekolah (berlaku semua tahun), TTD guru per tahun pelajaran, dan stempel.\nKlik Simpan setelah mengisi.';
+      if (/\b(data siswa|tambah siswa|tempel identitas|nisn|nipd|no rapor|nomor rapor|siswa baru)\b/.test(n))
+        return 'Buka menu 2 "Data Siswa". Ada tabel yang bisa langsung diketik, tombol "+ Tambah Siswa", "Unggah Excel siswa", "Tempel dari Excel" (kolom No, NIPD, NISN, Nama, Kelas, L/P), dan "Tempel identitas siswa". Klik satu baris untuk mengisi data lengkap di bawah: tempat/tanggal lahir, agama, alamat, orang tua, wali, foto.\nNo Rapor boleh berbeda dari nomor baris. Sampul rapor mencetak No Rapor, bukan nomor baris.';
+      if (/\b(draft|excel|xlsx|nilai 6 semester|daftar nilai|capaian|kkm|tahun awal|tahun pelajaran draf|tahun ajaran)\b/.test(n))
+        return 'Pakai menu 4 "Nilai — Otomatis Excel":\n1. Pilih jumlah semester, lalu klik "Unduh Draft Excel (.xlsx)".\n2. Isi di Excel: tab Data Siswa = pusat data; tab Nilai 6 Semester = satu baris per siswa, kolom 1-6 (tahun dan kelas naik otomatis); Daftar Nilai; Capaian; KKM. Jangan ganti judul kolom.\n3. Tahun awal diatur di kotak "Tahun Pelajaran draf".\n4. Simpan berkas, lalu klik "Unggah kembali Excel" dan tunggu kotak "Sistem sedang membuat ID siswa dengan aman...".\n5. Periksa pratinjau di kanan.';
+      if (/\b(logo|watermark)\b/.test(n))
+        return 'Buka menu 5 "Logo & Watermark". Unggah logo sekolah, lalu atur "Tinggi logo" dan "Ukuran logo di sampul". Unggah watermark, lalu atur ukuran dan kepektannya (opacity). Perubahan langsung tampil di pratinjau.';
+      if (/\b(cetak|pdf|print|cover|tanggal pembagian|kertas|margin|a4)\b/.test(n))
+        return 'Buka menu 6 "Cetak / Simpan PDF":\n1. Pilih siswa yang dicetak (sedang dibuka, pilih beberapa, satu kelas, atau semua siswa).\n2. Pilih semester yang dicetak (aktif, pilih beberapa, atau semua semester).\n3. Pilih Cover / sampul (sekali di awal lebih rapi).\n4. Atur tanggal pembagian: klik "Ubah" pada baris semester, lalu isi "Tempat & tanggal rapor".\n5. Centang bagian yang dicetak, lalu klik "Cetak / Simpan sebagai PDF".\nDi jendela cetak pilih Tujuan: Save as PDF, kertas A4, margin None/Default, skala 100%.';
+      if (/\b(rekap|peringkat|ranking|rangking|csv)\b/.test(n))
+        return 'Buka menu 7 "Rekap & Peringkat". Pilih Tahun Pelajaran, Semester, dan Kelas. Tabel menampilkan nilai dan peringkat per kelas dari rata-rata nilai yang sudah terisi. Untuk menyimpan, klik "Unduh rekap (.csv)".';
+      if (/\b(cadangan|backup|pulihkan|restore|json)\b/.test(n))
+        return 'Untuk menyimpan salinan data, klik "Unduh cadangan lengkap (.json)" di menu samping kiri dan simpan berkasnya di tempat aman. Untuk memulihkan, klik "Muat cadangan" lalu pilih berkas .json itu. Jangan gunakan "Kosongkan semua data"; itu hanya untuk admin dan menghapus data cabang.';
+      if (/\b(pratinjau|preview)\b/.test(n))
+        return 'Pratinjau ada di sebelah kanan. Pilih siswa dan semester lewat dua kotak di atas pratinjau. Tombol "Cetak / PDF" ada di kanan atas pratinjau.';
+      return '';
+    }
+
     function jawabLokal(teks) {
       var asli = String(teks || '').trim(), n = window.GN_NORMAL(asli), nm = namaSekarang(), panggil = nm ? ' ' + nm : '';
       var GI = window.GN_INFO || {}, info = GI.ringkas ? GI.ringkas() : '', pak = GI.paket ? GI.paket() : '', pakTeks = pak ? ' (sekarang: ' + pak + ')' : '';
@@ -26,6 +50,8 @@
         if (hasilAnalisis)
           return 'Hasil analisis data yang tersimpan di halaman ini:\n' + hasilAnalisis + '\n\nAku hanya bisa menganalisis dan memberi saran, tidak mengubah data. Untuk perbaikan data atau sistem, sampaikan temuan ini ke ' + KF() + ' (sertakan nama siswa dan tangkapan layar).';
       }
+      var panduan = panduanLokal(n);
+      if (panduan) return panduan;
       if (!nm && n.split(' ').length <= 4 && asli.length <= 32 && !/\b(halo|hai|hi|pagi|siang|sore|malam|error|gagal|upload|nilai|siswa|rapor|data|excel|cara|tidak bisa|login|sandi)\b/.test(n) && !/\b(halo|hallo|hai|hi|hello|pagi|siang|sore|malam)\b/.test(n)) {
         var baru = asli.replace(/\s+/g, ' ').trim().slice(0, 30);
         baru = baru.charAt(0).toUpperCase() + baru.slice(1);
