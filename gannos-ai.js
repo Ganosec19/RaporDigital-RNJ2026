@@ -22,7 +22,7 @@
     muat('gannos-ai-p1.js?v=1')
       .then(function (ok) { return ok ?     muat('gannos-ai-p2.js?v=3') : false; })
       .then(function (ok) { return ok ? muat('gannos-ai-p4.js?v=2') : false; })
-      .then(function (ok) { return ok ?     muat('gannos-ai-p3.js?v=5') : false; })
+      .then(function (ok) { return ok ?     muat('gannos-ai-p3.js?v=6') : false; })
       .catch(function () {});
   } catch (e) {}
 })();
