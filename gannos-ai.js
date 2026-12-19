@@ -1,22 +1,27 @@
-/* ==== Gannos AI — pemuat robot (berkas data terpisah, terkompresi) ====
-   Kode robot lengkap ada di gannos-ai-data1.txt dan gannos-ai-data2.txt (gzip).
+/* ==== Gannos AI — pemuat robot pintar ====
+   Memuat 4 bagian berurutan: tampilan, obrolan, jawaban dasar, dan otak AI.
    Bila gagal dimuat, sistem rapor tetap berjalan tanpa robot. */
 (function () {
   'use strict';
   try {
     if (window.__gannosAIMuat) return;
     window.__gannosAIMuat = true;
-    function jalankan(js) { try { (0, eval)(js); } catch (e) {} }
-    if (typeof fetch !== 'function' || typeof DecompressionStream !== 'function') return;
-    function ambil(url) {
-      return fetch(url).then(function (r) { if (!r.ok) throw new Error('gagal'); return r.text(); });
+    function muat(src) {
+      return new Promise(function (resolve) {
+        try {
+          var s = document.createElement('script');
+          s.src = src;
+          s.async = false;
+          s.onload = function () { resolve(true); };
+          s.onerror = function () { resolve(false); };
+          (document.body || document.head || document.documentElement).appendChild(s);
+        } catch (e) { resolve(false); }
+      });
     }
-    Promise.all([ambil('gannos-ai-data1.txt?v=1'), ambil('gannos-ai-data2.txt?v=1')]).then(function (t) {
-      var b64 = (t[0] + t[1]).replace(/[^A-Za-z0-9+/=]/g, '');
-      var bin = atob(b64), u = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      var aliran = new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
-      return new Response(aliran).text();
-    }).then(jalankan).catch(function () {});
+    muat('gannos-ai-p1.js?v=1')
+      .then(function (ok) { return ok ? muat('gannos-ai-p2.js?v=1') : false; })
+      .then(function (ok) { return ok ? muat('gannos-ai-p4.js?v=1') : false; })
+      .then(function (ok) { return ok ? muat('gannos-ai-p3.js?v=1') : false; })
+      .catch(function () {});
   } catch (e) {}
 })();
